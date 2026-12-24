@@ -342,7 +342,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                         id: "library",
                         label: "Library",
                         icon: <Bookmark size={16} strokeWidth={1.75} aria-hidden="true" />,
-                        onSelect: () => showNotice("Library opens in Phase 6."),
+                        onSelect: () => router.push("/library"),
                       },
                       {
                         id: "submit",

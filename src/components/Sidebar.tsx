@@ -21,7 +21,7 @@ import { useAuth } from "@/components/AuthProvider";
 
 interface SidebarProps {
   activeCategory: SkillCategory | "All";
-  activePage?: "gallery" | "about" | "detail";
+  activePage?: "gallery" | "about" | "detail" | "library";
   onSelectCategory: (category: SkillCategory | "All") => void;
   onNotice?: (message: string) => void;
 }
@@ -201,16 +201,19 @@ function NavContent({
           </nav>
 
           <nav aria-label="Workspace" className="space-y-0.5 border-t border-border pt-4">
-            <button
-              type="button"
-              onClick={() =>
-                handleProtectedNav("Library opens in Phase 6.", "/")
-              }
-              className="pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] text-muted hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            <Link
+              href="/library"
+              onClick={() => onCloseMobile?.()}
+              aria-current={activePage === "library" ? "page" : undefined}
+              className={`pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                activePage === "library"
+                  ? "bg-surface font-medium text-primary"
+                  : "text-muted hover:bg-surface/80 hover:text-foreground"
+              }`}
             >
               <Bookmark size={16} strokeWidth={1.75} aria-hidden="true" />
               <span>Library</span>
-            </button>
+            </Link>
             <button
               type="button"
               onClick={() =>
