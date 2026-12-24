@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import type { SkillWithAuthor } from "@/lib/skills";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
 
 interface SkillCardProps {
   skill: SkillWithAuthor;
+  index?: number;
   onNotice?: (message: string) => void;
 }
 
@@ -16,7 +18,7 @@ function getCardAspectClass(slug: string): string {
   for (let i = 0; i < slug.length; i++) {
     hash = (hash * 31 + slug.charCodeAt(i)) | 0;
   }
-  const variants = ["aspect-[4/3]", "aspect-[5/4]", "aspect-[16/11]", "aspect-[4/4.3]"];
+  const variants = ["aspect-[4/3]", "aspect-[5/4]", "aspect-[16/11]", "aspect-[4/4.2]"];
   return variants[Math.abs(hash) % variants.length];
 }
 
@@ -46,7 +48,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function SkillCard({ skill, onNotice }: SkillCardProps) {
+export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -65,15 +67,26 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
   }
 
   return (
-    <article className="skill-card group mb-4 break-inside-avoid">
+    <motion.article
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{
+        duration: 0.52,
+        delay: Math.min((index % 4) * 0.05, 0.16),
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className="skill-card group mb-4 break-inside-avoid"
+    >
       <div
-        className={`relative overflow-hidden rounded-[12px] bg-[#141416] ${getCardAspectClass(skill.slug)}`}
+        className={`relative overflow-hidden rounded-[12px] bg-[#050A03] ${getCardAspectClass(skill.slug)}`}
       >
         <Link
           href={`/skills/${skill.slug}`}
-          className="relative flex h-full w-full flex-col justify-end focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
+          aria-label={`View ${skill.title}`}
+          className="relative block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
         >
-          {/* Layer 1: Uploaded cover media or generated noisy gradient art with centered Skill/(slug) */}
+          {/* Uploaded media or generated silk cover art (small card: pill + bold title only) */}
           {skill.preview_type === "video" && skill.preview_url ? (
             <video
               src={skill.preview_url}
@@ -92,30 +105,16 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
             />
           ) : (
             <SkillCoverArt
+              title={skill.title}
               slug={skill.slug}
               category={skill.category}
+              authorName={skill.author.name}
               size="card"
             />
           )}
-
-          {/* Soft bottom scrim for crisp overlaid typography */}
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/28 to-transparent"
-            aria-hidden="true"
-          />
-
-          {/* Layer 2: Heading and subheading overlaid together at bottom-left */}
-          <div className="relative z-10 flex flex-col items-start p-5 pt-14 text-left">
-            <h2 className="text-[19px] font-medium leading-[1.25] tracking-tight text-white">
-              {skill.title}
-            </h2>
-            <p className="mt-2 line-clamp-3 text-[13.5px] leading-relaxed text-white/80">
-              {skill.description}
-            </p>
-          </div>
         </Link>
 
-        {/* Quick actions anchored top-right so they never overlap bottom-left text */}
+        {/* Quick actions anchored top-right */}
         <div className="card-actions absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
           <button
             type="button"
@@ -174,7 +173,7 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
         </div>
       </div>
 
-      {/* Card metadata below frame */}
+      {/* Metadata below card (no description on cards) */}
       <div className="px-0.5 pt-2.5">
         <div className="flex items-start justify-between gap-2">
           <Link
@@ -194,6 +193,6 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
           <span className="truncate">{skill.author.name}</span>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

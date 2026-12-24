@@ -5,6 +5,7 @@ import { getSkillBySlug } from "@/lib/skills";
 import { PageShell } from "@/components/PageShell";
 import { SkillActions } from "@/components/SkillActions";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
+import { FadeIn } from "@/components/FadeIn";
 
 interface SkillDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -70,11 +71,70 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           <span>Back to gallery</span>
         </Link>
 
-        {/* 4-column editorial layout: 1 column details (~25–30%) left, 3 columns content (~70–75%) right */}
+        {/* 4-column layout: 3 columns content LEFT (~70–75%), 1 column details RIGHT (~25–30%) */}
         <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-4 lg:gap-10">
-          {/* Left column: Skill details & actions */}
-          <aside className="lg:col-span-1">
-            <div className="space-y-6 lg:sticky lg:top-8">
+          {/* Left 3 columns: Silk cover preview, Instructions, Example output */}
+          <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-3">
+            {/* Preview frame matching cover-silk reference */}
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-[12px] bg-[#050A03] sm:aspect-[16/8.5]">
+              {skill.preview_type === "video" && skill.preview_url ? (
+                <video
+                  src={skill.preview_url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="block h-full w-full object-cover"
+                />
+              ) : skill.preview_url ? (
+                <img
+                  src={skill.preview_url}
+                  alt={skill.title}
+                  className="block h-full w-full object-cover"
+                />
+              ) : (
+                <SkillCoverArt
+                  title={skill.title}
+                  slug={skill.slug}
+                  description={skill.description}
+                  authorName={skill.author.name}
+                  category={skill.category}
+                  size="detail"
+                />
+              )}
+            </div>
+
+            {/* Instructions */}
+            <section aria-labelledby="instructions-heading">
+              <h2
+                id="instructions-heading"
+                className="text-[16px] font-medium text-foreground"
+              >
+                Instructions
+              </h2>
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground sm:p-6">
+                {skill.instructions}
+              </pre>
+            </section>
+
+            {/* Example output */}
+            {skill.example_output && (
+              <section aria-labelledby="example-heading">
+                <h2
+                  id="example-heading"
+                  className="text-[16px] font-medium text-foreground"
+                >
+                  Example output
+                </h2>
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground/90 sm:p-6">
+                  {skill.example_output}
+                </pre>
+              </section>
+            )}
+          </FadeIn>
+
+          {/* Right column: Sticky skill details & actions */}
+          <aside className="order-1 lg:order-2 lg:col-span-1">
+            <FadeIn delay={0.08} className="space-y-6 lg:sticky lg:top-8">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
@@ -166,81 +226,8 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   </div>
                 </div>
               )}
-            </div>
+            </FadeIn>
           </aside>
-
-          {/* Right 3 columns: Cover preview, Instructions, Example output */}
-          <div className="space-y-8 lg:col-span-3">
-            {/* Preview frame */}
-            <div className="relative flex min-h-[280px] flex-col justify-end overflow-hidden rounded-[12px] bg-[#141416] sm:min-h-[360px]">
-              {skill.preview_type === "video" && skill.preview_url ? (
-                <video
-                  src={skill.preview_url}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="block max-h-[480px] w-full object-cover"
-                />
-              ) : skill.preview_url ? (
-                <img
-                  src={skill.preview_url}
-                  alt={skill.title}
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-              ) : (
-                <SkillCoverArt
-                  slug={skill.slug}
-                  category={skill.category}
-                  size="detail"
-                />
-              )}
-
-              {skill.preview_type !== "video" && (
-                <>
-                  <div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <div className="relative z-10 p-6 sm:p-8">
-                    <p className="text-[24px] font-medium leading-tight tracking-tight text-white sm:text-[32px]">
-                      {skill.title}
-                    </p>
-                    <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-white/80">
-                      {skill.description}
-                    </p>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Instructions */}
-            <section aria-labelledby="instructions-heading">
-              <h2
-                id="instructions-heading"
-                className="text-[16px] font-medium text-foreground"
-              >
-                Instructions
-              </h2>
-              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground sm:p-6">
-                {skill.instructions}
-              </pre>
-            </section>
-
-            {/* Example output */}
-            {skill.example_output && (
-              <section aria-labelledby="example-heading">
-                <h2
-                  id="example-heading"
-                  className="text-[16px] font-medium text-foreground"
-                >
-                  Example output
-                </h2>
-                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground/90 sm:p-6">
-                  {skill.example_output}
-                </pre>
-              </section>
-            )}
-          </div>
         </article>
       </div>
     </PageShell>

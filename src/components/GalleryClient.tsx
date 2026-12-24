@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import type { SkillWithAuthor } from "@/lib/skills";
@@ -13,6 +14,7 @@ interface GalleryClientProps {
 }
 
 const ALL_CHIPS: Array<SkillCategory | "All"> = ["All", ...SKILL_CATEGORIES];
+const PAGE_SIZE = 12;
 
 function parseCategory(value: string | null): SkillCategory | "All" {
   if (!value) return "All";
@@ -26,7 +28,7 @@ function formatPillLabel(value: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-export function GalleryClient({ skills, loadError }: GalleryClientProps) {
+export function GalleryClient({ skills: initialSkills, loadError }: GalleryClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -35,8 +37,14 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
   const subTag = searchParams.get("tag") ?? "All";
   const query = searchParams.get("q") ?? "";
 
+  const [items, setItems] = useState<SkillWithAuthor[]>(initialSkills);
+  const [hasMore, setHasMore] = useState(initialSkills.length >= PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
+
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const loadingRef = useRef(false);
 
   function showNotice(message: string) {
     setNotice(message);
@@ -65,7 +73,6 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
   }
 
   function handleSelectCategory(nextCategory: SkillCategory | "All") {
-    // Switching categories resets the active sub-category tag filter
     updateUrl(nextCategory, query, "All");
   }
 
@@ -81,11 +88,75 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
     updateUrl("All", "", "All");
   }
 
+  // Observe bottom sentinel to auto-load more skills from /api/skills when scrolling
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore) return;
+
+    const currentOffset = items.length;
+    const currentCategory = category;
+    const currentSubTag = subTag;
+    const currentQuery = query.trim();
+
+    async function loadNextPage() {
+      if (loadingRef.current) return;
+      loadingRef.current = true;
+      setLoadingMore(true);
+
+      try {
+        const params = new URLSearchParams({
+          offset: String(currentOffset),
+          limit: String(PAGE_SIZE),
+        });
+        if (currentCategory !== "All") params.set("category", currentCategory);
+        if (currentCategory !== "All" && currentSubTag !== "All") {
+          params.set("tag", currentSubTag);
+        }
+        if (currentQuery) params.set("q", currentQuery);
+
+        const res = await fetch(`/api/skills?${params.toString()}`);
+        if (!res.ok) {
+          setHasMore(false);
+          return;
+        }
+
+        const payload = (await res.json()) as {
+          skills: SkillWithAuthor[];
+          hasMore: boolean;
+        };
+
+        setItems((prev) => {
+          const existingIds = new Set(prev.map((s) => s.id));
+          const fresh = payload.skills.filter((s) => !existingIds.has(s.id));
+          return fresh.length > 0 ? [...prev, ...fresh] : prev;
+        });
+        setHasMore(payload.hasMore && payload.skills.length > 0);
+      } catch {
+        setHasMore(false);
+      } finally {
+        loadingRef.current = false;
+        setLoadingMore(false);
+      }
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          void loadNextPage();
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, items.length, category, subTag, query]);
+
   // Derive sub-category pills from tags of skills in the active category
   const subCategoryPills: string[] = [];
   if (category !== "All") {
     const seen = new Set<string>();
-    for (const skill of skills) {
+    for (const skill of items) {
       if (skill.category !== category) continue;
       for (const raw of skill.tags) {
         const tag = raw.trim().toLowerCase();
@@ -102,7 +173,7 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
       : "All";
 
   const q = query.trim().toLowerCase();
-  const filteredSkills = skills.filter((skill) => {
+  const filteredSkills = items.filter((skill) => {
     if (category !== "All" && skill.category !== category) {
       return false;
     }
@@ -132,7 +203,12 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
       <main className="lg:pl-[224px]">
         <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
           {/* Top toolbar: category chips (All) or sub-category pills (category) + search + Sign up */}
-          <div className="flex flex-col gap-3 pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col gap-3 pb-6 sm:flex-row sm:items-center sm:justify-between"
+          >
             <div
               role="tablist"
               aria-label={
@@ -222,7 +298,7 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
                 Sign up
               </button>
             </div>
-          </div>
+          </motion.div>
 
           {loadError ? (
             <div className="rounded-[12px] bg-surface px-6 py-12 text-center">
@@ -232,7 +308,12 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
               <p className="mt-1 text-[14px] text-muted">{loadError}</p>
             </div>
           ) : filteredSkills.length === 0 ? (
-            <div className="rounded-[12px] bg-surface px-6 py-16 text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-[12px] bg-surface px-6 py-16 text-center"
+            >
               <p className="text-[15px] text-foreground">
                 No skills match. Try another word or category.
               </p>
@@ -245,30 +326,51 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
                   Clear filters
                 </button>
               )}
-            </div>
+            </motion.div>
           ) : (
-            <section
-              aria-label="Skills gallery"
-              className="columns-1 gap-4 sm:columns-2 lg:columns-3 2xl:columns-4"
-            >
-              {filteredSkills.map((skill) => (
-                <SkillCard key={skill.id} skill={skill} onNotice={showNotice} />
-              ))}
-            </section>
+            <>
+              <section
+                aria-label="Skills gallery"
+                className="columns-1 gap-4 sm:columns-2 lg:columns-3 2xl:columns-4"
+              >
+                {filteredSkills.map((skill, index) => (
+                  <SkillCard
+                    key={skill.id}
+                    skill={skill}
+                    index={index}
+                    onNotice={showNotice}
+                  />
+                ))}
+              </section>
+
+              {/* Infinite scroll sentinel */}
+              <div ref={sentinelRef} className="flex h-16 items-center justify-center">
+                {loadingMore && (
+                  <p className="text-[13px] text-muted">Loading more skills…</p>
+                )}
+              </div>
+            </>
           )}
         </div>
       </main>
 
-      {/* Lightweight live region notice */}
-      {notice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed right-4 bottom-4 z-50 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background"
-        >
-          {notice}
-        </div>
-      )}
+      {/* Animated live region notice */}
+      <AnimatePresence>
+        {notice && (
+          <motion.div
+            key="gallery-notice"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed right-4 bottom-4 z-50 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background"
+          >
+            {notice}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
