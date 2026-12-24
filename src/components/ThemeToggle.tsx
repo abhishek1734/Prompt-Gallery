@@ -24,8 +24,35 @@ function getActiveTheme(): Theme {
     : "light";
 }
 
+function updateFavicon(theme: Theme) {
+  if (typeof document === "undefined") return;
+  const bg = theme === "dark" ? "%23111111" : "%23FFFFFF";
+  const border = theme === "dark" ? "%232A2E3D" : "%23E2E5F0";
+  const fg = theme === "dark" ? "%236370FF" : "%233B46F2";
+  const svg =
+    `data:image/svg+xml,` +
+    `<svg width='32' height='32' viewBox='0 0 32 32' fill='none' xmlns='http://www.w3.org/2000/svg'>` +
+    `<rect x='0.5' y='0.5' width='31' height='31' rx='7.5' fill='${bg}' stroke='${border}' stroke-width='1'/>` +
+    `<rect x='6' y='6' width='9' height='12' rx='2.5' fill='${fg}'/>` +
+    `<rect x='17' y='6' width='9' height='6.5' rx='2.5' fill='${fg}' fill-opacity='0.45'/>` +
+    `<rect x='17' y='14.5' width='9' height='11.5' rx='2.5' fill='${fg}'/>` +
+    `<rect x='6' y='20' width='9' height='6' rx='2.5' fill='${fg}' fill-opacity='0.45'/>` +
+    `</svg>`;
+
+  let link = document.querySelector<HTMLLinkElement>('link[data-dynamic-favicon="true"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    link.type = "image/svg+xml";
+    link.setAttribute("data-dynamic-favicon", "true");
+    document.head.appendChild(link);
+  }
+  link.href = svg;
+}
+
 function applyTheme(next: Theme) {
   document.documentElement.setAttribute("data-theme", next);
+  updateFavicon(next);
   try {
     localStorage.setItem("pg-theme", next);
   } catch {
@@ -38,7 +65,9 @@ export function ThemeToggle() {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      setTheme(getActiveTheme());
+      const active = getActiveTheme();
+      setTheme(active);
+      updateFavicon(active);
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);

@@ -10,59 +10,59 @@ interface CoverPalette {
 }
 
 const COVER_PALETTES: CoverPalette[] = [
-  // Electric Indigo (ties to primary #3B46F2)
+  // Obsidian (pure charcoal)
   {
-    name: "indigo",
-    base: "#080B18",
-    deep: "#151F4E",
-    mid: "#2C3CC9",
-    glow: "#5B6CF9",
-    accent: "#B8C2FF",
+    name: "obsidian",
+    base: "#0E0E10",
+    deep: "#1E1E22",
+    mid: "#3A3A40",
+    glow: "#686870",
+    accent: "#D4D4D8",
   },
-  // Forest Moss (refined version of original moss palette)
+  // Cool Graphite (subtle steel undertone)
   {
-    name: "moss",
-    base: "#081207",
-    deep: "#183312",
-    mid: "#3E6B24",
-    glow: "#7BAE4B",
-    accent: "#D9F2AC",
+    name: "graphite",
+    base: "#0C0F14",
+    deep: "#1B2029",
+    mid: "#333C4A",
+    glow: "#5E6B7E",
+    accent: "#CBD5E1",
   },
-  // Ocean Teal
+  // Warm Stone (subtle sand/taupe undertone)
   {
-    name: "teal",
-    base: "#061215",
-    deep: "#0E333C",
-    mid: "#1E6F7D",
-    glow: "#4EB5BF",
-    accent: "#BDEEF2",
+    name: "stone",
+    base: "#12100E",
+    deep: "#24201C",
+    mid: "#403932",
+    glow: "#70655B",
+    accent: "#DDD6CE",
   },
-  // Deep Plum Dusk
+  // Ash Zinc (soft silver-grey)
   {
-    name: "plum",
-    base: "#120916",
-    deep: "#2B1538",
-    mid: "#5E3278",
-    glow: "#9E63BF",
-    accent: "#E3C8F5",
+    name: "zinc",
+    base: "#111113",
+    deep: "#232327",
+    mid: "#3E3E45",
+    glow: "#6E6E78",
+    accent: "#DCDCE0",
   },
-  // Midnight Slate
+  // Muted Pewter (faint cool sage-grey)
   {
-    name: "slate",
-    base: "#0A0E14",
-    deep: "#1B2533",
-    mid: "#3B4D66",
-    glow: "#738CA8",
-    accent: "#D3DFED",
+    name: "pewter",
+    base: "#0E1110",
+    deep: "#1D2321",
+    mid: "#343E3B",
+    glow: "#5F6E6A",
+    accent: "#CDD6D3",
   },
-  // Warm Copper Graphite
+  // Soft Ink (quiet slate-neutral)
   {
-    name: "copper",
-    base: "#120D08",
-    deep: "#2E1F13",
-    mid: "#754C26",
-    glow: "#BD8548",
-    accent: "#F2D4AE",
+    name: "ink",
+    base: "#0D0E12",
+    deep: "#1C1F28",
+    mid: "#323747",
+    glow: "#5B6278",
+    accent: "#CED3E0",
   },
 ];
 
