@@ -3,30 +3,139 @@
 :root {
   --background: #ffffff;
   --surface: #f4f4f5;
+  --surface-hover: #ebebee;
   --foreground: #18181b;
   --muted: #71717a;
+  --border: rgba(24, 24, 27, 0.08);
+  --chip-active-bg: #18181b;
+  --chip-active-fg: #ffffff;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #0f0f10;
     --surface: #1a1a1c;
+    --surface-hover: #242427;
     --foreground: #f4f4f5;
     --muted: #a1a1aa;
+    --border: rgba(244, 244, 245, 0.08);
+    --chip-active-bg: #f4f4f5;
+    --chip-active-fg: #0f0f10;
+    color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --background: #0f0f10;
+  --surface: #1a1a1c;
+  --surface-hover: #242427;
+  --foreground: #f4f4f5;
+  --muted: #a1a1aa;
+  --border: rgba(244, 244, 245, 0.08);
+  --chip-active-bg: #f4f4f5;
+  --chip-active-fg: #0f0f10;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --background: #ffffff;
+  --surface: #f4f4f5;
+  --surface-hover: #ebebee;
+  --foreground: #18181b;
+  --muted: #71717a;
+  --border: rgba(24, 24, 27, 0.08);
+  --chip-active-bg: #18181b;
+  --chip-active-fg: #ffffff;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-chip-active-bg: var(--chip-active-bg);
+  --color-chip-active-fg: var(--chip-active-fg);
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }
 
+html,
 body {
+  overflow-x: hidden;
   background: var(--background);
   color: var(--foreground);
   font-size: 15px;
   line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tactile press feedback for interactive controls */
+.pressable {
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.pressable:active {
+  transform: scale(0.97);
+}
+
+/* Hover-revealed card actions (always visible on touch devices & keyboard focus) */
+.card-actions {
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.skill-card:focus-within .card-actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skill-card:hover .card-actions {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .skill-card:hover .skill-preview {
+    transform: scale(1.015);
+  }
+
+  .skill-preview {
+    transition: transform 220ms var(--ease-out);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .card-actions {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Subtle scrollbar hiding for horizontal chip strip on phones */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable,
+  .card-actions,
+  .skill-preview {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
 }

@@ -1,12 +1,24 @@
+import { Suspense } from "react";
+import { getApprovedSkills } from "@/lib/skills";
+import { GalleryClient } from "@/components/GalleryClient";
+
+function GalleryFallback() {
+  return (
+    <div className="min-h-screen bg-background px-6 py-8 text-center text-[14px] text-muted">
+      Loading gallery…
+    </div>
+  );
+}
+
+async function GalleryLoader() {
+  const { skills, error } = await getApprovedSkills();
+  return <GalleryClient skills={skills} loadError={error} />;
+}
+
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center justify-center px-6 py-24 text-center">
-      <h1 className="text-2xl font-medium tracking-tight text-foreground">
-        Prompt Gallery
-      </h1>
-      <p className="mt-2 max-w-md text-[15px] text-muted">
-        A curated gallery of reusable AI skills and prompts. Setup is complete.
-      </p>
-    </main>
+    <Suspense fallback={<GalleryFallback />}>
+      <GalleryLoader />
+    </Suspense>
   );
 }
