@@ -94,9 +94,13 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 )}
               </div>
 
-              {/* Save + Visit Repo grouped together at bottom-right below cover image */}
+              {/* Like + Save + Visit Repo grouped together at bottom-right below cover image */}
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <SaveSkillButton title={skill.title} />
+                <SaveSkillButton
+                  skillId={skill.id}
+                  title={skill.title}
+                  initialLikeCount={skill.like_count}
+                />
                 {skill.source_url && (
                   <a
                     href={skill.source_url}

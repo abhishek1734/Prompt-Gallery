@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { SkillWithAuthor } from "@/lib/skills";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
 import { useSettings } from "@/components/SettingsProvider";
-import { useAuth } from "@/components/AuthProvider";
+import { useInteractions } from "@/components/InteractionsProvider";
 
 interface SkillCardProps {
   skill: SkillWithAuthor;
@@ -80,8 +80,12 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
   const [copied, setCopied] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const { showCardLabels } = useSettings();
-  const { user, openAuthDialog } = useAuth();
+  const { isLiked, isSaved, getLikeCount, toggleLike, toggleSave } =
+    useInteractions();
 
+  const liked = isLiked(skill.id);
+  const saved = isSaved(skill.id);
+  const displayLikes = getLikeCount(skill.id, skill.like_count);
   const creator = getCreatorMeta(skill);
 
   async function handleCopy() {
@@ -95,12 +99,22 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
     }
   }
 
-  function handleAuthAction(action: "Like" | "Save") {
-    if (!user) {
-      openAuthDialog();
-      return;
+  async function handleLike() {
+    const res = await toggleLike(skill.id, displayLikes);
+    if (!res.ok && res.error) {
+      onNotice?.(res.error);
     }
-    onNotice?.(`${action} persistence arrives in Phase 6.`);
+  }
+
+  async function handleSave() {
+    const res = await toggleSave(skill.id);
+    if (res.ok) {
+      onNotice?.(
+        res.saved ? `Saved "${skill.title}".` : `Removed "${skill.title}" from Saved.`
+      );
+    } else if (res.error) {
+      onNotice?.(res.error);
+    }
   }
 
   return (
@@ -175,23 +189,45 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
         <div className="card-actions absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => handleAuthAction("Like")}
-            aria-label={`Like ${skill.title}`}
-            title="Like"
-            className="pressable inline-flex h-8 items-center gap-1 rounded-[10px] bg-background/95 px-2.5 text-[12px] font-medium text-foreground backdrop-blur-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            onClick={() => void handleLike()}
+            aria-label={liked ? `Unlike ${skill.title}` : `Like ${skill.title}`}
+            aria-pressed={liked}
+            title={liked ? "Unlike" : "Like"}
+            className={`pressable inline-flex h-8 items-center gap-1 rounded-[10px] px-2.5 text-[12px] font-medium backdrop-blur-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              liked
+                ? "bg-background text-primary"
+                : "bg-background/95 text-foreground hover:bg-background"
+            }`}
           >
-            <Heart size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span className="tabular-nums">{skill.like_count}</span>
+            <Heart
+              size={14}
+              strokeWidth={1.75}
+              fill={liked ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
+            <span className="tabular-nums">{displayLikes}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => handleAuthAction("Save")}
-            aria-label={`Save ${skill.title}`}
-            title="Save"
-            className="pressable inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-background/95 text-foreground backdrop-blur-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            onClick={() => void handleSave()}
+            aria-label={
+              saved ? `Remove ${skill.title} from saved` : `Save ${skill.title}`
+            }
+            aria-pressed={saved}
+            title={saved ? "Saved" : "Save"}
+            className={`pressable inline-flex h-8 w-8 items-center justify-center rounded-[10px] backdrop-blur-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              saved
+                ? "bg-background text-primary"
+                : "bg-background/95 text-foreground hover:bg-background"
+            }`}
           >
-            <Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Bookmark
+              size={14}
+              strokeWidth={1.75}
+              fill={saved ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
           </button>
 
           <button
