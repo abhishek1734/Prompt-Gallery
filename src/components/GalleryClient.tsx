@@ -1008,7 +1008,7 @@ export function GalleryClient({
                       Try AI smart search
                     </button>
                     <a
-                      href={`https://www.google.com/search?q=${encodeURIComponent(`${query.trim()} AI skill SKILL.md`)}`}
+                      href={`https://www.google.com/search?q=${encodeURIComponent(`${query.trim()} AI agent skill`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-secondary inline-flex items-center px-4 py-2 text-[13px] font-medium"

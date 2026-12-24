@@ -329,7 +329,7 @@ export function SearchCommandModal({
 
   const trimmedQuery = search.trim();
   const webLinks = smartResult?.webSearchLinks ?? {
-    google: `https://www.google.com/search?q=${encodeURIComponent(`${trimmedQuery} AI skill SKILL.md`)}`,
+    google: `https://www.google.com/search?q=${encodeURIComponent(`${trimmedQuery} AI agent skill`)}`,
     skillsSh: `https://www.skills.sh/?q=${encodeURIComponent(trimmedQuery)}`,
     github: `https://github.com/search?q=${encodeURIComponent(`${trimmedQuery} SKILL.md`)}&type=repositories`,
   };

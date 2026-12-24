@@ -353,7 +353,8 @@ export async function POST(request: NextRequest) {
       author_name: skill.author_name ?? null,
     }));
 
-  const webQuery = encodeURIComponent(`${rawQuery} AI skill SKILL.md`);
+  const googleQuery = encodeURIComponent(`${rawQuery} AI agent skill`);
+  const githubQuery = encodeURIComponent(`${rawQuery} SKILL.md`);
   const rawEncoded = encodeURIComponent(rawQuery);
 
   return NextResponse.json({
@@ -364,9 +365,9 @@ export async function POST(request: NextRequest) {
     keywords: intent.keywords,
     skills: ranked,
     webSearchLinks: {
-      google: `https://www.google.com/search?q=${webQuery}`,
+      google: `https://www.google.com/search?q=${googleQuery}`,
       skillsSh: `https://www.skills.sh/?q=${rawEncoded}`,
-      github: `https://github.com/search?q=${webQuery}&type=repositories`,
+      github: `https://github.com/search?q=${githubQuery}&type=repositories`,
     },
   });
 }
