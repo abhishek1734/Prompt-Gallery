@@ -692,14 +692,13 @@ export function AuthPageClient() {
 
       {/* Right panel: Sleek dark glass showcase + smooth vertical marquee */}
       <div className="relative hidden overflow-hidden border-l border-white/[0.06] bg-[#080c1c] lg:flex lg:h-screen lg:flex-col">
-        {/* Soft electric-blue ambient glow + subtle dot/grid texture */}
+        {/* Soft electric-blue ambient glow */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              "radial-gradient(ellipse 75% 55% at 50% 60%, rgba(59, 70, 242, 0.28) 0%, rgba(15, 23, 72, 0.16) 50%, transparent 80%), linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)",
-            backgroundSize: "100% 100%, 40px 40px, 40px 40px",
+              "radial-gradient(ellipse 75% 55% at 50% 60%, rgba(59, 70, 242, 0.28) 0%, rgba(15, 23, 72, 0.16) 50%, transparent 80%)",
           }}
         />
 

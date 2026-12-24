@@ -9,6 +9,7 @@ import {
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -160,7 +161,7 @@ export function GalleryClient({
   const auditFilter = parseAuditFilter(searchParams.get("audit"));
   const reqFilter = parseReqFilter(searchParams.get("req"));
   const updatedFilter = parseUpdatedFilter(searchParams.get("updated"));
-  const query = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
 
   const [items, setItems] = useState<SkillWithAuthor[]>(initialSkills);
   const [hasMore, setHasMore] = useState(initialSkills.length >= PAGE_SIZE);
@@ -273,10 +274,12 @@ export function GalleryClient({
   }
 
   function handleQueryChange(nextQuery: string) {
+    setQuery(nextQuery);
     updateUrl({ nextQuery });
   }
 
   function clearFilters() {
+    setQuery("");
     updateUrl({
       nextCategory: "All",
       nextQuery: "",
@@ -661,7 +664,7 @@ export function GalleryClient({
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
                 />
                 <input
-                  type="search"
+                  type="text"
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
                   onKeyDown={(e) => {
@@ -672,9 +675,11 @@ export function GalleryClient({
                   }}
                   placeholder="Search skills"
                   aria-label="Search skills by title, description, or tags (Ctrl+S for AI smart search)"
-                  className="w-full rounded-[10px] border border-border bg-surface py-1.5 pr-16 pl-9 text-[14px] text-foreground placeholder:text-muted focus:bg-surface-hover focus:outline-2 focus:outline-offset-0 focus:outline-primary/40"
+                  className={`w-full rounded-[10px] border border-border bg-surface py-1.5 pl-9 text-[14px] text-foreground placeholder:text-muted transition-colors hover:border-foreground/15 focus:border-foreground/25 focus:bg-surface-hover focus:outline-none ${
+                    query ? "pr-9" : "pr-16"
+                  }`}
                 />
-                {!query && (
+                {!query ? (
                   <button
                     type="button"
                     onClick={() => setCommandOpen(true)}
@@ -682,6 +687,15 @@ export function GalleryClient({
                     className="absolute top-1/2 right-2 hidden -translate-y-1/2 items-center rounded-[6px] border border-border bg-background px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted hover:text-foreground sm:inline-flex"
                   >
                     Ctrl+S
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleQueryChange("")}
+                    aria-label="Clear search"
+                    className="pressable absolute top-1/2 right-2.5 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <X size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 )}
               </div>
