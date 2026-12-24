@@ -362,28 +362,28 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
               )}
 
               <dl className="space-y-3.5 border-t border-border pt-5 text-[15px]">
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Author</dt>
                   <dd className="text-right text-foreground">{authorDisplay}</dd>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Stars</dt>
-                  <dd className="inline-flex items-center gap-1 tabular-nums text-foreground">
-                    <Star size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <dd className="inline-flex items-center gap-1.5 tabular-nums text-foreground">
+                    <Star size={14} strokeWidth={1.75} className="text-muted" aria-hidden="true" />
                     <span>{(skill.stars ?? 0).toLocaleString()}</span>
                   </dd>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Installs</dt>
-                  <dd className="inline-flex items-center gap-1 tabular-nums text-foreground">
-                    <Download size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <dd className="inline-flex items-center gap-1.5 tabular-nums text-foreground">
+                    <Download size={14} strokeWidth={1.75} className="text-muted" aria-hidden="true" />
                     <span>{(skill.installs ?? 0).toLocaleString()}</span>
                   </dd>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">
                     Last updated
                   </dt>
@@ -392,14 +392,14 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   </dd>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">License</dt>
                   <dd className="text-right text-foreground">
                     {skill.license || "Unknown"}
                   </dd>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Audit</dt>
                   <dd className="inline-flex items-center gap-1.5 text-right text-foreground">
                     {auditStatus === "pass" ? (
@@ -444,22 +444,25 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   </div>
                 )}
 
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Source</dt>
-                  <dd className="text-right">
+                  <dd className="min-w-0 text-right">
                     {skill.source_url ? (
                       <a
                         href={skill.source_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+                        className="inline-flex max-w-full items-center gap-1.5 text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
                       >
-                        <span>{skill.source_repo || "GitHub"}</span>
                         <ArrowUpRight
                           size={14}
                           strokeWidth={1.75}
+                          className="shrink-0 text-muted"
                           aria-hidden="true"
                         />
+                        <span className="truncate">
+                          {skill.source_repo || "GitHub"}
+                        </span>
                       </a>
                     ) : (
                       <span className="text-muted">Original</span>
@@ -468,7 +471,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 </div>
 
                 {websiteUrl && (
-                  <div className="flex items-baseline justify-between gap-4">
+                  <div className="flex items-center justify-between gap-4">
                     <dt className="text-[12px] font-medium text-muted">
                       Website
                     </dt>
@@ -477,17 +480,17 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                         href={websiteUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex max-w-full items-center gap-1 text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+                        className="inline-flex max-w-full items-center gap-1.5 text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
                       >
-                        <span className="truncate">
-                          {formatWebsiteLabel(websiteUrl)}
-                        </span>
                         <ArrowUpRight
                           size={14}
                           strokeWidth={1.75}
-                          className="shrink-0"
+                          className="shrink-0 text-muted"
                           aria-hidden="true"
                         />
+                        <span className="truncate">
+                          {formatWebsiteLabel(websiteUrl)}
+                        </span>
                       </a>
                     </dd>
                   </div>
