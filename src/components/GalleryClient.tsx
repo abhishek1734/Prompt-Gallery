@@ -664,8 +664,14 @@ export function GalleryClient({
                   type="search"
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && query.trim().length >= 2) {
+                      e.preventDefault();
+                      setCommandOpen(true);
+                    }
+                  }}
                   placeholder="Search skills"
-                  aria-label="Search skills by title, description, or tags (Ctrl+S)"
+                  aria-label="Search skills by title, description, or tags (Ctrl+S for AI smart search)"
                   className="w-full rounded-[10px] border border-border bg-surface py-1.5 pr-16 pl-9 text-[14px] text-foreground placeholder:text-muted focus:bg-surface-hover focus:outline-2 focus:outline-offset-0 focus:outline-primary/40"
                 />
                 {!query && (
@@ -977,18 +983,47 @@ export function GalleryClient({
               <p className="text-[15px] text-foreground">
                 No skills match. Try another word or filter.
               </p>
-              {(activeFilterCount > 0 ||
-                query.trim() !== "" ||
-                sort !== "trending" ||
-                period !== "week") && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="btn-primary mt-4 inline-flex items-center px-4 py-2 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  Clear filters
-                </button>
-              )}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                {query.trim().length >= 2 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setCommandOpen(true)}
+                      className="btn-primary inline-flex items-center px-4 py-2 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      Try AI smart search
+                    </button>
+                    <a
+                      href={`https://www.google.com/search?q=${encodeURIComponent(`${query.trim()} AI skill SKILL.md`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary inline-flex items-center px-4 py-2 text-[13px] font-medium"
+                    >
+                      Search the web ↗
+                    </a>
+                    <a
+                      href={`https://www.skills.sh/?q=${encodeURIComponent(query.trim())}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary inline-flex items-center px-4 py-2 text-[13px] font-medium"
+                    >
+                      Search skills.sh ↗
+                    </a>
+                  </>
+                )}
+                {(activeFilterCount > 0 ||
+                  query.trim() !== "" ||
+                  sort !== "trending" ||
+                  period !== "week") && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="btn-secondary inline-flex items-center px-4 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
             </motion.div>
           ) : (
             <>
