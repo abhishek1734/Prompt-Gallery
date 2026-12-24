@@ -37,6 +37,7 @@ interface SmartSearchSkill {
   description: string;
   installs: number;
   source_repo: string | null;
+  author_name?: string | null;
 }
 
 interface SmartSearchResponse {
@@ -57,6 +58,7 @@ interface CommandEntry {
   id: string;
   section: "SKILLS" | "ACTIONS";
   label: string;
+  creator?: string;
   subtitle?: string;
   icon: React.ReactNode;
   run: () => void;
@@ -163,6 +165,7 @@ export function SearchCommandModal({
       description: s.summary || s.description,
       installs: s.installs ?? 0,
       source_repo: s.source_repo ?? null,
+      author_name: s.author_name || s.author?.name || null,
     }));
   }, [q, smartResult, localMatchingSkills]);
 
@@ -256,17 +259,22 @@ export function SearchCommandModal({
 
   const skillEntries: CommandEntry[] = useMemo(
     () =>
-      displayedSkills.map((skill) => ({
-        id: `skill-${skill.id}`,
-        section: "SKILLS" as const,
-        label: skill.title,
-        subtitle: skill.category,
-        icon: <Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />,
-        run: () => {
-          onClose();
-          router.push(`/skills/${skill.slug}`);
-        },
-      })),
+      displayedSkills.map((skill) => {
+        const repoOwner = skill.source_repo?.split("/")[0]?.trim();
+        const creator = repoOwner || skill.author_name?.trim() || undefined;
+        return {
+          id: `skill-${skill.id}`,
+          section: "SKILLS" as const,
+          label: skill.title,
+          creator,
+          subtitle: skill.category,
+          icon: <Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />,
+          run: () => {
+            onClose();
+            router.push(`/skills/${skill.slug}`);
+          },
+        };
+      }),
     [displayedSkills, onClose, router]
   );
 
@@ -442,8 +450,15 @@ export function SearchCommandModal({
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center text-muted">
                             {entry.icon}
                           </span>
-                          <span className="truncate font-medium">
-                            {entry.label}
+                          <span className="flex min-w-0 flex-col leading-tight">
+                            <span className="truncate font-medium">
+                              {entry.label}
+                            </span>
+                            {entry.creator && (
+                              <span className="truncate text-[11.5px] text-muted">
+                                by {entry.creator}
+                              </span>
+                            )}
                           </span>
                         </span>
                         {entry.subtitle && (

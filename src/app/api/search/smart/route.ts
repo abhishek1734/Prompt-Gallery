@@ -327,7 +327,7 @@ export async function POST(request: NextRequest) {
   if (orParts.length > 0) {
     const { data, error } = await supabase
       .from("skills")
-      .select("id, title, slug, description, summary, category, tags, installs, stars, like_count, source_repo")
+      .select("id, title, slug, description, summary, category, tags, installs, stars, like_count, source_repo, author_name")
       .eq("status", "approved")
       .or(orParts.join(","))
       .limit(80);
@@ -350,6 +350,7 @@ export async function POST(request: NextRequest) {
       description: skill.summary || skill.description,
       installs: skill.installs ?? 0,
       source_repo: skill.source_repo ?? null,
+      author_name: skill.author_name ?? null,
     }));
 
   const webQuery = encodeURIComponent(`${rawQuery} AI skill SKILL.md`);
