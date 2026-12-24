@@ -2,6 +2,7 @@
 
 import { Bookmark } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 
 interface SaveSkillButtonProps {
   title: string;
@@ -9,8 +10,13 @@ interface SaveSkillButtonProps {
 
 export function SaveSkillButton({ title }: SaveSkillButtonProps) {
   const [notice, setNotice] = useState(false);
+  const { user, openAuthDialog } = useAuth();
 
   function handleSave() {
+    if (!user) {
+      openAuthDialog();
+      return;
+    }
     setNotice(true);
     window.setTimeout(() => setNotice(false), 2400);
   }
@@ -32,7 +38,7 @@ export function SaveSkillButton({ title }: SaveSkillButtonProps) {
           role="status"
           className="absolute right-0 bottom-full mb-2 whitespace-nowrap rounded-full bg-foreground px-3 py-1 text-[11.5px] font-medium text-background shadow-md"
         >
-          Sign in to save (Phases 5–6)
+          Saving arrives in Phase 6
         </span>
       )}
     </div>

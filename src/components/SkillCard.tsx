@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { SkillWithAuthor } from "@/lib/skills";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
 import { useSettings } from "@/components/SettingsProvider";
+import { useAuth } from "@/components/AuthProvider";
 
 interface SkillCardProps {
   skill: SkillWithAuthor;
@@ -79,6 +80,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
   const [copied, setCopied] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const { showCardLabels } = useSettings();
+  const { user, openAuthDialog } = useAuth();
 
   const creator = getCreatorMeta(skill);
 
@@ -94,7 +96,11 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
   }
 
   function handleAuthAction(action: "Like" | "Save") {
-    onNotice?.(`Sign in to ${action.toLowerCase()} skills (arrives in Phases 5–6).`);
+    if (!user) {
+      openAuthDialog();
+      return;
+    }
+    onNotice?.(`${action} persistence arrives in Phase 6.`);
   }
 
   return (

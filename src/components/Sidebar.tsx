@@ -17,6 +17,7 @@ import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSettings } from "@/components/SettingsProvider";
 import { AnimatedToggle } from "@/components/reactbits/AnimatedToggle";
+import { useAuth } from "@/components/AuthProvider";
 
 interface SidebarProps {
   activeCategory: SkillCategory | "All";
@@ -122,13 +123,19 @@ function NavContent({
   onNotice,
   onCloseMobile,
 }: SidebarProps & { onCloseMobile?: () => void }) {
+  const { user, openAuthDialog } = useAuth();
+
   function pickCategory(category: SkillCategory | "All") {
     onSelectCategory(category);
     onCloseMobile?.();
   }
 
-  function comingSoon(label: string) {
+  function handleProtectedNav(label: string, targetPath: string) {
     onCloseMobile?.();
+    if (!user) {
+      openAuthDialog(targetPath);
+      return;
+    }
     onNotice?.(label);
   }
 
@@ -197,7 +204,7 @@ function NavContent({
             <button
               type="button"
               onClick={() =>
-                comingSoon("Library opens in Phases 5–6 once sign-in is wired.")
+                handleProtectedNav("Library opens in Phase 6.", "/")
               }
               className="pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] text-muted hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
@@ -206,7 +213,9 @@ function NavContent({
             </button>
             <button
               type="button"
-              onClick={() => comingSoon("Skill submissions open in Phase 7.")}
+              onClick={() =>
+                handleProtectedNav("Skill submissions open in Phase 7.", "/")
+              }
               className="pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] text-muted hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <FilePlus2 size={16} strokeWidth={1.75} aria-hidden="true" />
