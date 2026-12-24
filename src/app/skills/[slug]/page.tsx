@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getSkillBySlug } from "@/lib/skills";
 import { PageShell } from "@/components/PageShell";
 import { SkillActions } from "@/components/SkillActions";
+import { SaveSkillButton } from "@/components/SaveSkillButton";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
 import { FadeIn } from "@/components/FadeIn";
 
@@ -15,7 +16,7 @@ interface SkillDetailPageProps {
 function DetailFallback() {
   return (
     <PageShell activePage="detail">
-      <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
+      <div className="px-4 py-10 sm:px-8 md:px-12 lg:px-16 xl:px-[112px]">
         <p className="text-[14px] text-muted">Loading skill…</p>
       </div>
     </PageShell>
@@ -29,7 +30,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
   if (error) {
     return (
       <PageShell activePage="detail">
-        <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
+        <div className="px-4 py-12 sm:px-8 md:px-12 lg:px-16 xl:px-[112px]">
           <p className="text-[15px] font-medium text-foreground">
             Could not load skill
           </p>
@@ -51,7 +52,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
 
   return (
     <PageShell activeCategory={skill.category} activePage="detail">
-      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="px-4 py-6 sm:px-8 md:px-12 lg:px-16 lg:py-8 xl:px-[112px]">
         <Link
           href="/"
           className="pressable inline-flex items-center gap-1 rounded-full text-[13px] font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -62,7 +63,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
 
         {/* 4-column layout: 3 columns content LEFT (~70–75%), 1 column details RIGHT (~25–30%) */}
         <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-4 lg:gap-10">
-          {/* Left 3 columns: Silk cover preview, Instructions, Example output */}
+          {/* Left 3 columns: Silk cover preview, Save/Visit Repo bar, Instructions, Example output */}
           <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-3">
             {/* Preview frame matching cover-silk reference */}
             <div className="space-y-3">
@@ -93,19 +94,21 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 )}
               </div>
 
-              {skill.source_url && (
-                <div className="flex items-center justify-start">
+              {/* Save + Visit Repo grouped together at bottom-right below cover image */}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <SaveSkillButton title={skill.title} />
+                {skill.source_url && (
                   <a
                     href={skill.source_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="pressable inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[13.5px] font-medium text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="pressable inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
                     <span>Visit Repo</span>
                   </a>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             {/* Instructions */}
