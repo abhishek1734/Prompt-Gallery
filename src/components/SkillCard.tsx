@@ -8,128 +8,51 @@ interface SkillCardProps {
   onNotice?: (message: string) => void;
 }
 
-function ArtworkPattern({ category }: { category: SkillWithAuthor["category"] }) {
-  // Quiet monochrome geometric studies keyed to category, derived from surface/foreground tokens
-  if (category === "Design") {
-    return (
-      <svg
-        viewBox="0 0 320 260"
-        className="h-full w-full text-foreground"
-        aria-hidden="true"
-      >
-        <rect x="28" y="34" width="136" height="192" rx="12" fill="currentColor" opacity="0.06" />
-        <rect x="180" y="34" width="112" height="88" rx="12" fill="currentColor" opacity="0.1" />
-        <circle cx="236" cy="182" r="44" fill="currentColor" opacity="0.08" />
-        <circle cx="96" cy="130" r="24" fill="currentColor" opacity="0.12" />
-      </svg>
-    );
+function getCoverAspectClass(slug: string): string {
+  // Subtle deterministic variation keeps masonry rhythm while waiting for uploaded cover images
+  let hash = 0;
+  for (let i = 0; i < slug.length; i++) {
+    hash = (hash * 31 + slug.charCodeAt(i)) | 0;
   }
-
-  if (category === "Productivity") {
-    return (
-      <svg
-        viewBox="0 0 320 220"
-        className="h-full w-full text-foreground"
-        aria-hidden="true"
-      >
-        <rect x="28" y="32" width="264" height="36" rx="10" fill="currentColor" opacity="0.09" />
-        <rect x="28" y="84" width="210" height="36" rx="10" fill="currentColor" opacity="0.06" />
-        <rect x="28" y="136" width="146" height="36" rx="10" fill="currentColor" opacity="0.045" />
-        <circle cx="272" cy="154" r="18" fill="currentColor" opacity="0.12" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      viewBox="0 0 320 210"
-      className="h-full w-full text-foreground"
-      aria-hidden="true"
-    >
-      <circle cx="110" cy="105" r="58" fill="currentColor" opacity="0.06" />
-      <circle cx="204" cy="105" r="58" fill="currentColor" opacity="0.1" />
-    </svg>
-  );
+  const variants = ["aspect-[16/10]", "aspect-[4/3]", "aspect-[16/9]"];
+  return variants[Math.abs(hash) % variants.length];
 }
 
-function SkillPreview({ skill }: { skill: SkillWithAuthor }) {
-  if (skill.preview_type === "image" && skill.preview_url) {
-    return (
-      <img
-        src={skill.preview_url}
-        alt={skill.title}
-        className="skill-preview block w-full object-cover"
-        loading="lazy"
-      />
-    );
-  }
-
+function SkillCover({ skill }: { skill: SkillWithAuthor }) {
   if (skill.preview_type === "video" && skill.preview_url) {
     return (
-      <video
-        src={skill.preview_url}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        className="skill-preview block w-full object-cover"
-      />
-    );
-  }
-
-  if (skill.preview_type === "snippet") {
-    const lines = skill.instructions
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .slice(0, 6);
-
-    return (
-      <div className="skill-preview p-4">
-        <div className="rounded-lg bg-background p-3.5 text-[13px] leading-relaxed text-foreground/85">
-          {lines.map((line, i) => (
-            <p
-              key={`${skill.id}-line-${i}`}
-              className={i > 0 ? "mt-1.5" : ""}
-            >
-              {line.length > 96 ? `${line.slice(0, 96)}…` : line}
-            </p>
-          ))}
-        </div>
+      <div className="w-full overflow-hidden bg-foreground/[0.04]">
+        <video
+          src={skill.preview_url}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          className="skill-preview block w-full object-cover"
+        />
       </div>
     );
   }
 
-  if (skill.preview_type === "artwork") {
-    const tall = skill.category === "Design";
+  if (skill.preview_url) {
     return (
-      <div
-        className={`skill-preview relative flex flex-col justify-between p-4 ${
-          tall ? "min-h-[260px]" : "min-h-[210px]"
-        }`}
-      >
-        <div className="absolute inset-0">
-          <ArtworkPattern category={skill.category} />
-        </div>
-        <div className="relative z-10 mt-auto pt-12">
-          <p className="max-w-[26ch] text-[15px] font-medium leading-snug tracking-tight text-foreground">
-            {skill.title}
-          </p>
-        </div>
+      <div className="w-full overflow-hidden bg-foreground/[0.04]">
+        <img
+          src={skill.preview_url}
+          alt={skill.title}
+          className="skill-preview block w-full object-cover"
+          loading="lazy"
+        />
       </div>
     );
   }
 
-  // Default: typographic preview card (varying natural height from description length)
+  // Quiet cover placeholder until a cover image is uploaded
   return (
-    <div className="skill-preview flex min-h-[196px] flex-col justify-between px-5 py-6">
-      <p className="text-[19px] font-medium leading-[1.25] tracking-tight text-foreground">
-        {skill.title}
-      </p>
-      <p className="mt-5 text-[13px] leading-relaxed text-muted">
-        {skill.description}
-      </p>
-    </div>
+    <div
+      className={`skill-preview w-full bg-foreground/[0.045] ${getCoverAspectClass(skill.slug)}`}
+      aria-hidden="true"
+    />
   );
 }
 
@@ -179,11 +102,22 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
 
   return (
     <article className="skill-card group mb-4 break-inside-avoid">
-      <div className="relative overflow-hidden rounded-[12px] bg-surface">
-        <SkillPreview skill={skill} />
+      <div className="relative flex flex-col overflow-hidden rounded-[12px] bg-surface">
+        {/* Element 1: Cover image (or quiet placeholder surface) */}
+        <SkillCover skill={skill} />
 
-        {/* Quick actions: hover/focus on desktop, always visible on touch screens */}
-        <div className="card-actions absolute right-2.5 bottom-2.5 flex items-center gap-1.5">
+        {/* Element 2: Heading and subheading grouped together at bottom-left */}
+        <div className="flex flex-col items-start justify-end p-5 text-left">
+          <h2 className="text-[19px] font-medium leading-[1.25] tracking-tight text-foreground">
+            {skill.title}
+          </h2>
+          <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">
+            {skill.description}
+          </p>
+        </div>
+
+        {/* Quick actions anchored top-right so they never overlap bottom-left text */}
+        <div className="card-actions absolute top-2.5 right-2.5 flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => handleAuthAction("Like")}
@@ -241,12 +175,12 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
         </div>
       </div>
 
-      {/* Card metadata below preview */}
+      {/* Card metadata below frame */}
       <div className="px-0.5 pt-2.5">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="text-[14px] font-medium leading-snug text-foreground">
+          <span className="truncate text-[14px] font-medium leading-snug text-foreground">
             {skill.title}
-          </h2>
+          </span>
           {skill.is_sample && (
             <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
               Sample
