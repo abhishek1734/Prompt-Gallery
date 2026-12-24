@@ -163,6 +163,80 @@ export const CATEGORY_SUBCATEGORIES: Record<SkillCategory, SubcategoryDef[]> = {
         /\b(image editing|graphic design|thumbnail|photoshop|lightroom|photo|retouch|banner|poster|cover image|canva|image generation|midjourney|flux)\b/i,
     },
   ],
+  "Video Editing": [
+    {
+      slug: "reels-shorts",
+      label: "Reels & Shorts",
+      pattern: /\b(reel|reels|shorts|tiktok|vertical|9:16|short-form|clip|clipping)\b/i,
+    },
+    {
+      slug: "motion-graphics",
+      label: "Motion Graphics",
+      pattern: /\b(motion|motion graphics|animation|keyframe|transition|kinetic|overlay|title card|after effects)\b/i,
+    },
+    {
+      slug: "remotion",
+      label: "Remotion",
+      pattern: /\b(remotion|hyperframes|react video|html video|programmatic video)\b/i,
+    },
+    {
+      slug: "ffmpeg",
+      label: "FFmpeg",
+      pattern: /\b(ffmpeg|encode|transcode|cut|trim|merge|concat|compress|codec|mp4)\b/i,
+    },
+    {
+      slug: "captions",
+      label: "Captions",
+      pattern: /\b(caption|subtitle|srt|vtt|whisper|transcrib|karaoke)\b/i,
+    },
+    {
+      slug: "color-grading",
+      label: "Color Grading",
+      pattern: /\b(color grade|color grading|lut|cinematic|exposure|contrast|tone)\b/i,
+    },
+    {
+      slug: "audio-sfx",
+      label: "Audio & SFX",
+      pattern: /\b(audio|sfx|sound|music|voiceover|mix|ducking|loudness|lufs|podcast)\b/i,
+    },
+  ],
+  "Image Editing": [
+    {
+      slug: "thumbnails",
+      label: "Thumbnails",
+      pattern: /\b(thumbnail|thumbnails|youtube cover|click-?through|ctr|title image)\b/i,
+    },
+    {
+      slug: "graphic-design",
+      label: "Graphic Design",
+      pattern: /\b(graphic|graphic design|poster|flyer|infographic|layout|typography|composition)\b/i,
+    },
+    {
+      slug: "retouching",
+      label: "Retouching",
+      pattern: /\b(retouch|photo edit|photo editing|enhance|restore|upscale|denoise|color correct)\b/i,
+    },
+    {
+      slug: "backgrounds",
+      label: "Backgrounds",
+      pattern: /\b(background remov|cutout|transparent|mask|isolate|alpha|rembg)\b/i,
+    },
+    {
+      slug: "generation",
+      label: "Generation",
+      pattern: /\b(generate image|image generation|midjourney|flux|stable diffusion|imagen|dall-?e|prompt)\b/i,
+    },
+    {
+      slug: "banners",
+      label: "Banners & Covers",
+      pattern: /\b(banner|cover|header|og image|open graph|social image|carousel)\b/i,
+    },
+    {
+      slug: "icons-svg",
+      label: "Icons & SVG",
+      pattern: /\b(icon|svg|vector|logo|illustration|badge|sticker|avatar)\b/i,
+    },
+  ],
   Research: [
     {
       slug: "web-search",
@@ -301,6 +375,45 @@ export function getSubcategoriesForCategory(
   category: SkillCategory
 ): SubcategoryDef[] {
   return CATEGORY_SUBCATEGORIES[category] ?? [];
+}
+
+const VIDEO_EDITING_RE =
+  /\b(video|video editing|remotion|hyperframes|ffmpeg|reel|reels|shorts|tiktok|subtitle|caption|motion graphics|color grad|timeline|storyboard|cut|trim|transcode|voiceover)\b/i;
+
+const IMAGE_EDITING_RE =
+  /\b(image edit|image editing|photo edit|photo editing|graphic design|thumbnail|thumbnails|photoshop|lightroom|retouch|background remov|cutout|upscale|midjourney|flux|stable diffusion|imagen|poster|banner|cover image|canva|svg|logo|illustration)\b/i;
+
+/**
+ * Matches a skill to a Browse category tab.
+ * For Video Editing and Image Editing, also matches skills stored under other
+ * DB categories (like Design) so the new tabs work immediately without a migration.
+ */
+export function matchesCategory(
+  skill: {
+    category: SkillCategory;
+    title: string;
+    description: string;
+    summary?: string | null;
+    tags: string[];
+  },
+  category: SkillCategory | "All"
+): boolean {
+  if (category === "All") return true;
+  if (skill.category === category) return true;
+
+  if (category === "Video Editing" || category === "Image Editing") {
+    const haystack = [
+      skill.title,
+      skill.summary ?? "",
+      skill.description,
+      skill.tags.join(" "),
+    ].join(" ");
+    return category === "Video Editing"
+      ? VIDEO_EDITING_RE.test(haystack)
+      : IMAGE_EDITING_RE.test(haystack);
+  }
+
+  return false;
 }
 
 export function matchesSubcategory(

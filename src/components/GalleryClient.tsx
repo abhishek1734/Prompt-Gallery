@@ -35,6 +35,7 @@ import {
 } from "@/lib/ingest/compatibility";
 import {
   getSubcategoriesForCategory,
+  matchesCategory,
   matchesSubcategory,
 } from "@/lib/subcategories";
 import { SkillCardSkeletonGrid } from "@/components/Skeletons";
@@ -58,7 +59,11 @@ function parseCategory(value: string | null): SkillCategory | "All" {
   if (!value) return "All";
   const lower = value.trim().toLowerCase();
   return (
-    SKILL_CATEGORIES.find((cat) => cat.toLowerCase() === lower) ?? "All"
+    SKILL_CATEGORIES.find(
+      (cat) =>
+        cat.toLowerCase() === lower ||
+        cat.toLowerCase().replace(/\s+/g, "-") === lower
+    ) ?? "All"
   );
 }
 
@@ -137,6 +142,8 @@ const CATEGORY_SUBTITLES: Record<SkillCategory | "All", string> = {
   Writing: "Sharp prompts and workflows for clear, natural writing.",
   Coding: "Reusable skills for reviews, debugging, and shipping code.",
   Design: "The best AI skills for UI, motion, and visual systems.",
+  "Video Editing": "Skills for cuts, reels, captions, motion, and Remotion videos.",
+  "Image Editing": "Thumbnails, graphics, retouching, banners, and image generation.",
   Research: "Structured skills for synthesis, audits, and deep dives.",
   Marketing: "Copy, launch, and growth skills built for AI agents.",
   Productivity: "Automations and routines to clear your week faster.",
@@ -275,7 +282,7 @@ export function GalleryClient({
 
     const params = new URLSearchParams();
     if (nextCat !== "All") {
-      params.set("category", nextCat.toLowerCase());
+      params.set("category", nextCat.toLowerCase().replace(/\s+/g, "-"));
       if (nextTag !== "All") params.set("tag", nextTag.toLowerCase());
     }
     if (nextSort !== "trending") {
@@ -452,7 +459,7 @@ export function GalleryClient({
 
   const q = query.trim().toLowerCase();
   const baseFiltered = items.filter((skill) => {
-    if (category !== "All" && skill.category !== category) {
+    if (category !== "All" && !matchesCategory(skill, category)) {
       return false;
     }
     if (

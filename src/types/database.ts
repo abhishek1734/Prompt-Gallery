@@ -4,6 +4,8 @@ export const SKILL_CATEGORIES = [
   "Writing",
   "Coding",
   "Design",
+  "Video Editing",
+  "Image Editing",
   "Research",
   "Marketing",
   "Productivity",
