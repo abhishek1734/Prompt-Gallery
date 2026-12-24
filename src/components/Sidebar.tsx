@@ -17,7 +17,6 @@ import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSettings } from "@/components/SettingsProvider";
 import { AnimatedToggle } from "@/components/reactbits/AnimatedToggle";
-import { useAuth } from "@/components/AuthProvider";
 
 interface SidebarProps {
   activeCategory: SkillCategory | "All";
@@ -120,23 +119,11 @@ function NavContent({
   activeCategory,
   activePage = "gallery",
   onSelectCategory,
-  onNotice,
   onCloseMobile,
 }: SidebarProps & { onCloseMobile?: () => void }) {
-  const { user, openAuthDialog } = useAuth();
-
   function pickCategory(category: SkillCategory | "All") {
     onSelectCategory(category);
     onCloseMobile?.();
-  }
-
-  function handleProtectedNav(label: string, targetPath: string) {
-    onCloseMobile?.();
-    if (!user) {
-      openAuthDialog(targetPath);
-      return;
-    }
-    onNotice?.(label);
   }
 
   return (
@@ -270,15 +257,22 @@ function NavContent({
             </Link>
           </div>
 
-          <div className="flex items-center justify-between border-t border-border pt-3 text-[12px] text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[12px] text-muted">
             <span>© 2026</span>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <Link
-                href="/about#sponsor"
+                href="/privacy"
                 onClick={() => onCloseMobile?.()}
                 className="hover:text-foreground"
               >
-                Sponsor
+                Privacy
+              </Link>
+              <Link
+                href="/terms"
+                onClick={() => onCloseMobile?.()}
+                className="hover:text-foreground"
+              >
+                Terms
               </Link>
               <Link
                 href="/about"

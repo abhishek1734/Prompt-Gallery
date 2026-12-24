@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -31,6 +32,25 @@ import {
 
 interface SkillDetailPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: SkillDetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const { skill } = await getSkillBySlug(slug);
+  if (!skill) {
+    return { title: "Skill not found — Skills Gallery" };
+  }
+  const desc = skill.summary || skill.description;
+  return {
+    title: `${skill.title} — Skills Gallery`,
+    description: desc,
+    openGraph: {
+      title: `${skill.title} — Skills Gallery`,
+      description: desc,
+    },
+  };
 }
 
 const STATUS_BADGE_CLASS: Record<CompatibilityStatus, string> = {
