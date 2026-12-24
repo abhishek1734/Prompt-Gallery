@@ -29,6 +29,8 @@ import {
   classifyAgentCompatibility,
   isPermissiveLicense,
 } from "@/lib/ingest/compatibility";
+import { getGitHubInstallGuide } from "@/lib/github-guide";
+import { InstallGuide } from "@/components/InstallGuide";
 
 interface SkillDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -147,6 +149,21 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
     skill.repo_updated_at || skill.updated_at
   );
 
+  const repoForGuide =
+    skill.source_repo ||
+    skill.source_url?.match(/github\.com\/([^/?#]+\/[^/?#]+)/i)?.[1] ||
+    null;
+  const installGuide = repoForGuide
+    ? await getGitHubInstallGuide(repoForGuide)
+    : null;
+
+  const trimmedInstructions = (skill.instructions ?? "").trim();
+  const hasCopyableInstructions =
+    allowsFull &&
+    trimmedInstructions.length > 140 &&
+    trimmedInstructions !== summaryText.trim() &&
+    !/^Curated workflow skill for /i.test(trimmedInstructions);
+
   return (
     <PageShell activeCategory={skill.category} activePage="detail">
       <div className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -260,6 +277,9 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
               )}
             </section>
 
+            {/* Real Install & usage guide extracted verbatim from GitHub README */}
+            {installGuide && <InstallGuide guide={installGuide} />}
+
             {/* Per-agent compatibility matrix */}
             <section aria-labelledby="compatibility-heading">
               <h2
@@ -303,25 +323,27 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
               </div>
             </section>
 
-            {/* Instructions (full SKILL.md only when license allows, otherwise excerpt) */}
-            <section aria-labelledby="instructions-heading">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id="instructions-heading"
-                  className="text-[16px] font-medium text-foreground"
-                >
-                  {allowsFull ? "SKILL.md" : "Excerpt"}
-                </h2>
-                <span className="text-[12px] text-muted">
-                  {allowsFull
-                    ? `Full instructions shown under ${skill.license || "permissive"} license (attributed to ${authorDisplay})`
-                    : "Short excerpt shown — check original source for full SKILL.md"}
-                </span>
-              </div>
-              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground sm:p-6">
-                {displayedInstructions}
-              </pre>
-            </section>
+            {/* Instructions (full SKILL.md only when license allows and real instructions exist) */}
+            {(hasCopyableInstructions || !installGuide) && (
+              <section aria-labelledby="instructions-heading">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2
+                    id="instructions-heading"
+                    className="text-[16px] font-medium text-foreground"
+                  >
+                    {allowsFull ? "SKILL.md" : "Excerpt"}
+                  </h2>
+                  <span className="text-[12px] text-muted">
+                    {allowsFull
+                      ? `Full instructions shown under ${skill.license || "permissive"} license (attributed to ${authorDisplay})`
+                      : "Short excerpt shown — check original source for full SKILL.md"}
+                  </span>
+                </div>
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground sm:p-6">
+                  {displayedInstructions}
+                </pre>
+              </section>
+            )}
 
             {/* Example output */}
             {skill.example_output && (
@@ -365,7 +387,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 </p>
               </div>
 
-              {allowsFull && (
+              {hasCopyableInstructions && (
                 <SkillActions
                   title={skill.title}
                   slug={skill.slug}
