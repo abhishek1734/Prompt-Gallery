@@ -12,6 +12,7 @@ export interface GitHubInstallGuide {
   readmeUrl: string;
   sections: GitHubGuideSection[];
   source?: "verbatim" | "ai_summary";
+  coverImageUrl?: string | null;
 }
 
 export interface CachedGuideOptions {
@@ -26,6 +27,105 @@ const RELEVANT_HEADING_RE =
 function isSafeRepo(repo: string | null | undefined): repo is string {
   if (!repo) return false;
   return /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(repo.trim());
+}
+
+const BADGE_OR_ICON_RE =
+  /shields\.io|badgen\.net|codecov\.io|travis-ci|github\.com\/[^/]+\/[^/]+\/(?:workflows|actions)|star-history|trendshift|opencollective|buymeacoffee|ko-fi|sponsor|paypal|patreon|npmjs\.com|pypi\.org|producthunt|visitorbadge|komarev\.com|vercel\.com\/button|replit\.com\/badge|codespaces|discord\.com\/api\/guilds|avatars\.githubusercontent\.com|githubassets\.com\/images\/icons|\/badge[s/_.-]/i;
+
+const COVER_HINT_RE =
+  /\b(cover|banner|hero|preview|header|screenshot|social|demo|og[-_]?image|poster|showcase)\b/i;
+
+const RASTER_EXT_RE = /\.(png|jpe?g|webp|gif|avif)(?:[?#]|$)/i;
+
+function resolveReadmeImageUrl(
+  rawSrc: string,
+  repo: string,
+  branch: string
+): string | null {
+  const src = rawSrc.trim().replace(/^<|>$/g, "");
+  if (!src || src.startsWith("data:") || src.startsWith("#")) return null;
+
+  // Absolute URL
+  if (/^https?:\/\//i.test(src)) {
+    // Convert GitHub blob URLs to raw URLs so <img> loads the image directly
+    const blobMatch = src.match(
+      /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/([^/]+)\/(.+)$/i
+    );
+    if (blobMatch) {
+      const cleanPath = blobMatch[3].replace(/\?raw=true$/i, "");
+      return `https://raw.githubusercontent.com/${blobMatch[1]}/${blobMatch[2]}/${cleanPath}`;
+    }
+    return src.startsWith("https://") ? src : null;
+  }
+
+  if (src.startsWith("//")) return `https:${src}`;
+
+  // Relative repo path
+  const cleanRel = src.replace(/^\.\//, "").replace(/^\/+/, "");
+  if (!cleanRel) return null;
+  return `https://raw.githubusercontent.com/${repo}/${branch}/${cleanRel}`;
+}
+
+/**
+ * Extracts a real cover/banner image URL from the top of a GitHub README.md,
+ * skipping CI badges, shields, sponsor buttons, avatars, and tiny icons.
+ */
+function extractCoverImageUrl(
+  markdown: string,
+  repo: string,
+  branch: string
+): string | null {
+  const head = markdown.replace(/\r\n/g, "\n").slice(0, 4500);
+  const candidates: { url: string; score: number }[] = [];
+  const seen = new Set<string>();
+
+  function consider(rawSrc: string, alt: string, widthAttr?: string | null) {
+    if (widthAttr) {
+      const w = Number.parseInt(widthAttr, 10);
+      if (!Number.isNaN(w) && w > 0 && w < 220) return;
+    }
+
+    const url = resolveReadmeImageUrl(rawSrc, repo, branch);
+    if (!url || seen.has(url)) return;
+    if (BADGE_OR_ICON_RE.test(url) || BADGE_OR_ICON_RE.test(alt)) return;
+
+    const isRaster = RASTER_EXT_RE.test(url);
+    const hasHint = COVER_HINT_RE.test(url) || COVER_HINT_RE.test(alt);
+
+    // Only accept raster images, or SVGs that explicitly look like a banner/cover
+    if (!isRaster && !hasHint) return;
+
+    // Skip obvious tiny icon filenames
+    if (/(?:^|\/)(?:favicon|icon|badge|emoji|button|pixel)\b/i.test(url) && !hasHint) {
+      return;
+    }
+
+    seen.add(url);
+    let score = 0;
+    if (hasHint) score += 10;
+    if (isRaster) score += 3;
+    if (url.startsWith(`https://raw.githubusercontent.com/${repo}/`)) score += 2;
+    candidates.push({ url, score });
+  }
+
+  // Markdown images: ![alt](url "optional title")
+  for (const m of head.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g)) {
+    consider(m[2] ?? "", m[1] ?? "");
+  }
+
+  // HTML <img ...> tags
+  for (const m of head.matchAll(/<img\b([^>]*)>/gi)) {
+    const attrs = m[1] ?? "";
+    const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+    if (!srcMatch?.[1]) continue;
+    const altMatch = attrs.match(/\balt\s*=\s*["']([^"']*)["']/i);
+    const widthMatch = attrs.match(/\bwidth\s*=\s*["']?(\d+)(?:px)?["']?/i);
+    consider(srcMatch[1], altMatch?.[1] ?? "", widthMatch?.[1] ?? null);
+  }
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0].url;
 }
 
 /**
@@ -224,6 +324,10 @@ export async function getGitHubInstallGuide(
     options.cachedSourceUrl ||
     `https://github.com/${repo}/blob/${matchedBranch}/README.md`;
 
+  const coverImageUrl = readmeText
+    ? extractCoverImageUrl(readmeText, repo, matchedBranch)
+    : null;
+
   if (readmeText) {
     const verbatim = extractGuideSections(readmeText);
     if (verbatim.length > 0) {
@@ -232,6 +336,7 @@ export async function getGitHubInstallGuide(
         readmeUrl: `https://github.com/${repo}/blob/${matchedBranch}/README.md`,
         sections: verbatim,
         source: "verbatim",
+        coverImageUrl,
       };
     }
   }
@@ -247,6 +352,7 @@ export async function getGitHubInstallGuide(
         },
       ],
       source: "ai_summary",
+      coverImageUrl,
     };
   }
 
@@ -269,6 +375,7 @@ export async function getGitHubInstallGuide(
         },
       ],
       source: "ai_summary",
+      coverImageUrl,
     };
   }
 
@@ -280,5 +387,6 @@ export async function getGitHubInstallGuide(
     readmeUrl: `https://github.com/${repo}/blob/${matchedBranch}/README.md`,
     sections: fallback,
     source: "verbatim",
+    coverImageUrl,
   };
 }

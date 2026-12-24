@@ -215,7 +215,7 @@ function renderSectionBody(body: string): ReactNode[] {
             key={key++}
             className="group overflow-hidden rounded-[10px] border border-border bg-background"
           >
-            <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-[13.5px] font-medium text-foreground transition-colors hover:bg-surface/60 [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-[15px] font-medium text-foreground transition-colors hover:bg-surface/60 [&::-webkit-details-marker]:hidden">
               <ChevronRight
                 size={15}
                 strokeWidth={1.75}
@@ -231,7 +231,7 @@ function renderSectionBody(body: string): ReactNode[] {
         );
       } else if (stripHtmlTags(cleanSummary)) {
         blocks.push(
-          <p key={key++} className="text-[13.5px] font-medium text-foreground">
+          <p key={key++} className="text-[15px] font-medium text-foreground">
             {renderInline(cleanSummary)}
           </p>
         );
@@ -300,7 +300,7 @@ function renderSectionBody(body: string): ReactNode[] {
           key={key++}
           className="overflow-x-auto rounded-[10px] border border-border bg-background"
         >
-          <table className="w-full text-left text-[13px]">
+          <table className="w-full text-left text-[15px]">
             <thead>
               <tr className="border-b border-border bg-surface/60">
                 {headers.map((h, idx) => (
@@ -348,7 +348,7 @@ function renderSectionBody(body: string): ReactNode[] {
       blocks.push(
         <h4
           key={key++}
-          className="pt-1 text-[13.5px] font-semibold text-foreground"
+          className="pt-1 text-[15px] font-semibold text-foreground"
         >
           {renderInline(subHeadingMatch[1])}
         </h4>
@@ -373,7 +373,7 @@ function renderSectionBody(body: string): ReactNode[] {
       blocks.push(
         <ul
           key={key++}
-          className="list-disc space-y-1.5 pl-5 text-[13.5px] leading-relaxed text-muted marker:text-muted/60"
+          className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-muted marker:text-muted/60"
         >
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item)}</li>
@@ -393,7 +393,7 @@ function renderSectionBody(body: string): ReactNode[] {
       blocks.push(
         <ol
           key={key++}
-          className="list-decimal space-y-1.5 pl-5 text-[13.5px] leading-relaxed text-muted marker:text-muted/60"
+          className="list-decimal space-y-1.5 pl-5 text-[15px] leading-relaxed text-muted marker:text-muted/60"
         >
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item)}</li>
@@ -405,7 +405,7 @@ function renderSectionBody(body: string): ReactNode[] {
 
     // Regular paragraph
     blocks.push(
-      <p key={key++} className="text-[13.5px] leading-relaxed text-muted">
+      <p key={key++} className="text-[15px] leading-relaxed text-muted">
         {renderInline(trimmed)}
       </p>
     );

@@ -27,6 +27,7 @@ import {
 } from "@/lib/ingest/compatibility";
 import { getGitHubInstallGuide } from "@/lib/github-guide";
 import { InstallGuide } from "@/components/InstallGuide";
+import { DetailCoverMedia } from "@/components/DetailCoverMedia";
 
 interface SkillDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -66,7 +67,7 @@ function DetailFallback() {
   return (
     <PageShell activePage="detail">
       <div className="px-4 py-10 sm:px-6 lg:px-8">
-        <p className="text-[14px] text-muted">Loading skill…</p>
+        <p className="text-[15px] text-muted">Loading skill…</p>
       </div>
     </PageShell>
   );
@@ -83,10 +84,10 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           <p className="text-[15px] font-medium text-foreground">
             Could not load skill
           </p>
-          <p className="mt-1 text-[14px] text-muted">{error}</p>
+          <p className="mt-1 text-[15px] text-muted">{error}</p>
           <Link
             href="/"
-            className="pressable mt-5 inline-flex items-center rounded-full bg-surface px-4 py-2 text-[14px] font-medium text-foreground hover:bg-surface-hover"
+            className="pressable mt-5 inline-flex items-center rounded-full bg-surface px-4 py-2 text-[15px] font-medium text-foreground hover:bg-surface-hover"
           >
             Back to gallery
           </Link>
@@ -153,6 +154,8 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
       })
     : null;
 
+  const detailCoverUrl = skill.preview_url || installGuide?.coverImageUrl || null;
+
   const trimmedInstructions = (skill.instructions ?? "").trim();
   const hasCopyableInstructions =
     allowsFull &&
@@ -173,11 +176,11 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
 
         {/* 4-column layout: 3 columns content LEFT (~70–75%), 1 column details RIGHT (~25–30%) */}
         <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-4 lg:gap-10">
-          {/* Left 3 columns: Silk cover preview, Summary/Use cases/Requirements, Compatibility, Instructions */}
+          {/* Left 3 columns: Cover preview, Summary/Use cases/Requirements, Compatibility, Instructions */}
           <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-3">
-            {/* Preview frame matching cover-silk reference */}
+            {/* Preview frame (repo README cover on details page when available, else SkillCoverArt) */}
             <div className="space-y-3">
-              <div className="relative h-[210px] w-full overflow-hidden rounded-[12px] bg-surface sm:h-[250px]">
+              <div className="relative h-[210px] w-full overflow-hidden rounded-[12px] border border-border/50 bg-surface sm:h-[250px]">
                 {skill.preview_type === "video" && skill.preview_url ? (
                   <video
                     src={skill.preview_url}
@@ -186,11 +189,14 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                     preload="metadata"
                     className="block h-full w-full object-cover"
                   />
-                ) : skill.preview_url ? (
-                  <img
-                    src={skill.preview_url}
-                    alt={skill.title}
-                    className="block h-full w-full object-cover"
+                ) : detailCoverUrl ? (
+                  <DetailCoverMedia
+                    imageUrl={detailCoverUrl}
+                    title={skill.title}
+                    slug={skill.slug}
+                    description={summaryText}
+                    authorName={authorDisplay}
+                    category={skill.category}
                   />
                 ) : (
                   <SkillCoverArt
@@ -223,7 +229,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 >
                   Summary
                 </h2>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-foreground/90">
+                <p className="mt-2 text-[15px] leading-relaxed text-foreground/90">
                   {summaryText}
                 </p>
               </div>
@@ -235,13 +241,13 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                       <h3 className="text-[13px] font-medium text-foreground">
                         Use cases
                       </h3>
-                      <ul className="mt-2 space-y-1.5 text-[13.5px] text-muted">
+                      <ul className="mt-2 space-y-1.5 text-[15px] text-muted">
                         {useCases.map((item) => (
                           <li key={item} className="flex items-start gap-2">
                             <CheckCircle2
                               size={14}
                               strokeWidth={1.75}
-                              className="mt-0.5 shrink-0 text-primary"
+                              className="mt-1 shrink-0 text-primary"
                               aria-hidden="true"
                             />
                             <span>{item}</span>
@@ -256,12 +262,12 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                       <h3 className="text-[13px] font-medium text-foreground">
                         Requirements
                       </h3>
-                      <ul className="mt-2 space-y-1.5 text-[13.5px] text-muted">
+                      <ul className="mt-2 space-y-1.5 text-[15px] text-muted">
                         {requirements.map((req) => (
                           <li key={req} className="flex items-start gap-2">
                             <span
                               aria-hidden="true"
-                              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                              className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
                             />
                             <span>{req}</span>
                           </li>
@@ -292,7 +298,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                       : "Short excerpt shown — check original source for full SKILL.md"}
                   </span>
                 </div>
-                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground sm:p-6">
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground sm:p-6">
                   {displayedInstructions}
                 </pre>
               </section>
@@ -307,7 +313,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 >
                   Example output
                 </h2>
-                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground/90 sm:p-6">
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground/90 sm:p-6">
                   {skill.example_output}
                 </pre>
               </section>
@@ -335,7 +341,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 <h1 className="mt-3 text-[24px] font-medium leading-tight tracking-tight text-foreground sm:text-[26px]">
                   {skill.title}
                 </h1>
-                <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">
+                <p className="mt-2.5 text-[15px] leading-relaxed text-muted">
                   {summaryText}
                 </p>
               </div>
@@ -348,7 +354,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 />
               )}
 
-              <dl className="space-y-3.5 border-t border-border pt-5 text-[14px]">
+              <dl className="space-y-3.5 border-t border-border pt-5 text-[15px]">
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Author</dt>
                   <dd className="text-right text-foreground">{authorDisplay}</dd>
@@ -461,7 +467,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                     Agent compatibility
                   </p>
                   <div className="mt-3 flex items-center justify-between gap-4">
-                    <span className="text-[14px] text-foreground">
+                    <span className="text-[15px] text-foreground">
                       Compatible
                     </span>
                     <div
