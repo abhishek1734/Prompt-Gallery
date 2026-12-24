@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowUpRight, Check, Copy, Terminal } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, Check, ChevronRight, Copy, Terminal } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import type { GitHubInstallGuide } from "@/lib/github-guide";
 
 interface InstallGuideProps {
@@ -43,18 +43,207 @@ function CopySnippetButton({ text }: { text: string }) {
   );
 }
 
+function isSafeHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Safely renders verbatim GitHub README markdown sections (headings, tables,
- * fenced code blocks, and lists) as React JSX with zero raw HTML injection.
+ * Strips stray HTML tags while preserving basic bold/summary text.
  */
-function renderSectionBody(body: string) {
+function stripHtmlTags(raw: string): string {
+  return raw
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/?[a-z][a-z0-9]*(?:\s+[^>]*)?>/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
+ * Parses inline markdown (`code`, **bold**, [label](url)) and simple <b>/<strong>
+ * tags into safe React JSX nodes with zero raw HTML injection.
+ */
+function renderInline(input: string): ReactNode[] {
+  // Normalize simple inline HTML bold tags to markdown **bold**
+  const normalized = input
+    .replace(/<\/?(?:b|strong)>/gi, "**")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/?(?:p|div|span|details|summary|em|i|code|kbd|sup|sub|small)(?:\s+[^>]*)?>/gi, "");
+
+  const tokenRe =
+    /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g;
+
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = tokenRe.exec(normalized)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(normalized.slice(lastIndex, match.index));
+    }
+
+    const token = match[0];
+    if (token.startsWith("`") && token.endsWith("`")) {
+      const code = token.slice(1, -1);
+      nodes.push(
+        <code
+          key={key++}
+          className="rounded-[5px] border border-border/70 bg-background px-1.5 py-0.5 font-mono text-[12px] text-foreground"
+        >
+          {code}
+        </code>
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      nodes.push(
+        <strong key={key++} className="font-semibold text-foreground">
+          {renderInline(token.slice(2, -2))}
+        </strong>
+      );
+    } else {
+      const linkMatch = token.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+      if (linkMatch && isSafeHttpUrl(linkMatch[2])) {
+        nodes.push(
+          <a
+            key={key++}
+            href={linkMatch[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-foreground underline decoration-border underline-offset-4 hover:decoration-primary"
+          >
+            {linkMatch[1]}
+          </a>
+        );
+      } else if (linkMatch) {
+        nodes.push(linkMatch[1]);
+      } else {
+        nodes.push(token);
+      }
+    }
+
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < normalized.length) {
+    nodes.push(normalized.slice(lastIndex));
+  }
+
+  return nodes;
+}
+
+/**
+ * Safely renders verbatim GitHub README markdown sections (headings, collapsible
+ * <details>/<summary> blocks, tables, fenced code blocks, lists, and inline code)
+ * as React JSX with zero raw HTML injection.
+ */
+function renderSectionBody(body: string): ReactNode[] {
   const lines = body.split("\n");
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let i = 0;
   let key = 0;
 
   while (i < lines.length) {
     const line = lines[i];
+    const trimmed = line.trim();
+
+    // Collapsible <details> ... <summary>...</summary> ... </details>
+    if (/^<details(?:\s+[^>]*)?>$/i.test(trimmed)) {
+      i += 1;
+      let summaryText = "Details";
+      const innerLines: string[] = [];
+      let depth = 1;
+
+      while (i < lines.length) {
+        const inner = lines[i];
+        const innerTrimmed = inner.trim();
+
+        if (/^<details(?:\s+[^>]*)?>$/i.test(innerTrimmed)) {
+          depth += 1;
+          innerLines.push(inner);
+          i += 1;
+          continue;
+        }
+
+        if (/^<\/details>$/i.test(innerTrimmed)) {
+          depth -= 1;
+          i += 1;
+          if (depth === 0) break;
+          innerLines.push(inner);
+          continue;
+        }
+
+        if (depth === 1 && /<summary(?:\s+[^>]*)?>/i.test(innerTrimmed)) {
+          const singleLine = innerTrimmed.match(
+            /^<summary(?:\s+[^>]*)?>([\s\S]*?)<\/summary>$/i
+          );
+          if (singleLine) {
+            summaryText = singleLine[1];
+            i += 1;
+            continue;
+          }
+          // Multi-line <summary>
+          const parts = [innerTrimmed.replace(/^<summary(?:\s+[^>]*)?>/i, "")];
+          i += 1;
+          while (i < lines.length) {
+            const sumLine = lines[i].trim();
+            if (/<\/summary>/i.test(sumLine)) {
+              parts.push(sumLine.replace(/<\/summary>.*$/i, ""));
+              i += 1;
+              break;
+            }
+            parts.push(sumLine);
+            i += 1;
+          }
+          summaryText = parts.join(" ");
+          continue;
+        }
+
+        innerLines.push(inner);
+        i += 1;
+      }
+
+      const cleanSummary = summaryText.trim();
+      const innerBody = innerLines.join("\n").trim();
+
+      if (innerBody) {
+        blocks.push(
+          <details
+            key={key++}
+            className="group overflow-hidden rounded-[10px] border border-border bg-background"
+          >
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-[13.5px] font-medium text-foreground transition-colors hover:bg-surface/60 [&::-webkit-details-marker]:hidden">
+              <ChevronRight
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-90"
+              />
+              <span>{renderInline(cleanSummary)}</span>
+            </summary>
+            <div className="space-y-2.5 border-t border-border/70 px-3.5 py-3">
+              {renderSectionBody(innerBody)}
+            </div>
+          </details>
+        );
+      } else if (stripHtmlTags(cleanSummary)) {
+        blocks.push(
+          <p key={key++} className="text-[13.5px] font-medium text-foreground">
+            {renderInline(cleanSummary)}
+          </p>
+        );
+      }
+      continue;
+    }
+
+    // Stray closing </details> or standalone <summary> tags
+    if (/^<\/?(?:details|summary)(?:\s+[^>]*)?>$/i.test(trimmed)) {
+      i += 1;
+      continue;
+    }
 
     // Fenced code block
     if (/^\s*```/.test(line)) {
@@ -86,7 +275,7 @@ function renderSectionBody(body: string) {
 
     // Markdown table
     if (
-      line.trim().startsWith("|") &&
+      trimmed.startsWith("|") &&
       i + 1 < lines.length &&
       /^\s*\|[\s:-]+\|/.test(lines[i + 1])
     ) {
@@ -119,7 +308,7 @@ function renderSectionBody(body: string) {
                     key={idx}
                     className="px-3 py-2 text-[12px] font-medium text-foreground"
                   >
-                    {h}
+                    {renderInline(h)}
                   </th>
                 ))}
               </tr>
@@ -139,7 +328,7 @@ function renderSectionBody(body: string) {
                             <CopySnippetButton text={codeMatch[1]} />
                           </span>
                         ) : (
-                          cell.replace(/`/g, "")
+                          renderInline(cell)
                         )}
                       </td>
                     );
@@ -153,21 +342,71 @@ function renderSectionBody(body: string) {
       continue;
     }
 
-    // Blank line
-    if (!line.trim()) {
+    // Subheading inside section (### / ####)
+    const subHeadingMatch = trimmed.match(/^#{2,6}\s+(.+?)\s*#*\s*$/);
+    if (subHeadingMatch) {
+      blocks.push(
+        <h4
+          key={key++}
+          className="pt-1 text-[13.5px] font-semibold text-foreground"
+        >
+          {renderInline(subHeadingMatch[1])}
+        </h4>
+      );
       i += 1;
       continue;
     }
 
-    // Regular text / list item
-    const trimmed = line.trim();
-    const isListItem = /^([-*]|\d+\.)\s+/.test(trimmed);
+    // Blank line
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Unordered list block
+    if (/^[-*]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*]\s+/, ""));
+        i += 1;
+      }
+      blocks.push(
+        <ul
+          key={key++}
+          className="list-disc space-y-1.5 pl-5 text-[13.5px] leading-relaxed text-muted marker:text-muted/60"
+        >
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInline(item)}</li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    // Ordered list block
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
+        i += 1;
+      }
+      blocks.push(
+        <ol
+          key={key++}
+          className="list-decimal space-y-1.5 pl-5 text-[13.5px] leading-relaxed text-muted marker:text-muted/60"
+        >
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInline(item)}</li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    // Regular paragraph
     blocks.push(
-      <p
-        key={key++}
-        className={`text-[13.5px] leading-relaxed text-muted ${isListItem ? "pl-3" : ""}`}
-      >
-        {trimmed.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")}
+      <p key={key++} className="text-[13.5px] leading-relaxed text-muted">
+        {renderInline(trimmed)}
       </p>
     );
     i += 1;
