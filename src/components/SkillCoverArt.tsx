@@ -1,69 +1,110 @@
 import type { SkillCategory } from "@/types/database";
 
-interface SilkPalette {
+interface CoverPalette {
   name: string;
   base: string;
   deep: string;
   mid: string;
-  light: string;
-  highlight: string;
+  glow: string;
+  accent: string;
 }
 
-/**
- * Primary moss-green "silk" palette from the user's specification,
- * paired with matching dark muted teal, blue, forest, and olive palettes.
- */
-const SILK_PALETTES: SilkPalette[] = [
-  // Primary: Moss Green (exact user hex tokens)
+const COVER_PALETTES: CoverPalette[] = [
+  // Electric Indigo (ties to primary #3B46F2)
+  {
+    name: "indigo",
+    base: "#080B18",
+    deep: "#151F4E",
+    mid: "#2C3CC9",
+    glow: "#5B6CF9",
+    accent: "#B8C2FF",
+  },
+  // Forest Moss (refined version of original moss palette)
   {
     name: "moss",
-    base: "#050A03",
-    deep: "#182D0A",
-    mid: "#467024",
-    light: "#8CBE58",
-    highlight: "#E6FAC3",
+    base: "#081207",
+    deep: "#183312",
+    mid: "#3E6B24",
+    glow: "#7BAE4B",
+    accent: "#D9F2AC",
   },
-  // Deep Teal
+  // Ocean Teal
   {
     name: "teal",
-    base: "#03090A",
-    deep: "#0A2529",
-    mid: "#1D5A63",
-    light: "#4F9FA8",
-    highlight: "#C7F2F5",
+    base: "#061215",
+    deep: "#0E333C",
+    mid: "#1E6F7D",
+    glow: "#4EB5BF",
+    accent: "#BDEEF2",
   },
-  // Deep Blue
+  // Deep Plum Dusk
   {
-    name: "blue",
-    base: "#04070D",
-    deep: "#0E1A2E",
-    mid: "#234070",
-    light: "#5D87C7",
-    highlight: "#D4E4FF",
+    name: "plum",
+    base: "#120916",
+    deep: "#2B1538",
+    mid: "#5E3278",
+    glow: "#9E63BF",
+    accent: "#E3C8F5",
   },
-  // Teal-Moss blend
+  // Midnight Slate
   {
-    name: "teal-moss",
-    base: "#040A07",
-    deep: "#0F291E",
-    mid: "#276447",
-    light: "#62AD82",
-    highlight: "#D2F7DC",
+    name: "slate",
+    base: "#0A0E14",
+    deep: "#1B2533",
+    mid: "#3B4D66",
+    glow: "#738CA8",
+    accent: "#D3DFED",
   },
-  // Deep Slate-Blue
+  // Warm Copper Graphite
   {
-    name: "slate-blue",
-    base: "#05080B",
-    deep: "#12212B",
-    mid: "#2B5163",
-    light: "#6898AA",
-    highlight: "#D7EEF5",
+    name: "copper",
+    base: "#120D08",
+    deep: "#2E1F13",
+    mid: "#754C26",
+    glow: "#BD8548",
+    accent: "#F2D4AE",
   },
 ];
 
-// Inline fractal noise texture (crisp grain, zero network cost)
+// Fine procedural film grain (zero network cost)
 const NOISE_SVG_DATA_URI =
-  "data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.8'/%3E%3C/svg%3E";
+  "data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E";
+
+const ACRONYMS = new Set([
+  "ai",
+  "api",
+  "cli",
+  "css",
+  "csv",
+  "db",
+  "dom",
+  "gcp",
+  "gpt",
+  "html",
+  "http",
+  "ide",
+  "ios",
+  "js",
+  "json",
+  "llm",
+  "mcp",
+  "md",
+  "ocr",
+  "pdf",
+  "pr",
+  "qa",
+  "sdk",
+  "seo",
+  "sql",
+  "ssh",
+  "svg",
+  "ts",
+  "ui",
+  "url",
+  "ux",
+  "xml",
+  "yaml",
+]);
 
 function hashString(input: string): number {
   let h = 2166136261;
@@ -80,26 +121,86 @@ function seededUnit(seed: number, offset: number): number {
 }
 
 /**
- * Estimates a container-relative font size (in cqw) so the skill name
- * spans ~80% of the cover width (less for short names, capped cleanly).
+ * Turns raw kebab-case or snake_case slugs (like "talking-head-recut" or "orca-cli")
+ * into crisp editorial display titles ("Talking Head Recut", "Orca CLI").
  */
-function getTitleSizeStyle(name: string, size: "card" | "detail"): string {
-  const len = Math.max(name.trim().length, 1);
-  const longestWord = name
-    .trim()
+function formatDisplayTitle(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "Skill";
+  // Only reformat if it looks like a slug (contains - or _ and no uppercase)
+  const isSlugLike = /[-_]/.test(trimmed) && trimmed === trimmed.toLowerCase();
+  if (!isSlugLike) return trimmed;
+
+  return trimmed
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((word) => {
+      if (ACRONYMS.has(word)) return word.toUpperCase();
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(" ");
+}
+
+function buildBackgroundLayers(
+  palette: CoverPalette,
+  seed: number,
+  variant: number
+): string {
+  const x1 = Math.round(14 + seededUnit(seed, 1) * 72);
+  const y1 = Math.round(18 + seededUnit(seed, 2) * 64);
+  const x2 = Math.round(12 + seededUnit(seed, 3) * 76);
+  const y2 = Math.round(22 + seededUnit(seed, 4) * 60);
+  const angle = Math.round(115 + seededUnit(seed, 5) * 65);
+
+  switch (variant) {
+    case 0:
+      // Aurora mesh: diagonal luminous pools
+      return `
+        radial-gradient(ellipse 78% 68% at ${x1}% 18%, ${palette.glow}66 0%, ${palette.mid}38 42%, transparent 74%),
+        radial-gradient(ellipse 85% 70% at ${100 - x1}% 88%, ${palette.mid}80 0%, ${palette.deep}55 48%, transparent 80%),
+        radial-gradient(ellipse 48% 42% at ${x2}% ${y2}%, ${palette.accent}26 0%, transparent 70%),
+        linear-gradient(${angle}deg, ${palette.base} 0%, ${palette.deep} 58%, ${palette.base} 100%)
+      `;
+    case 1:
+      // Luminous horizon sweep
+      return `
+        radial-gradient(ellipse 115% 68% at ${x1}% 102%, ${palette.glow}75 0%, ${palette.mid}55 38%, ${palette.deep}28 65%, transparent 84%),
+        radial-gradient(ellipse 70% 50% at ${x2}% 12%, ${palette.mid}44 0%, transparent 70%),
+        linear-gradient(180deg, ${palette.base} 0%, ${palette.deep}88 58%, ${palette.mid}40 100%)
+      `;
+    case 2:
+      // Dual orb prism glow
+      return `
+        radial-gradient(circle at ${x1}% ${y1}%, ${palette.glow}62 0%, ${palette.mid}2E 40%, transparent 68%),
+        radial-gradient(circle at ${100 - x1}% ${100 - y1}%, ${palette.accent}30 0%, ${palette.mid}44 35%, transparent 66%),
+        linear-gradient(${angle}deg, ${palette.base} 0%, ${palette.deep} 50%, ${palette.base} 100%)
+      `;
+    default:
+      // Soft diagonal silk band (no harsh SVG blur artifacts)
+      return `
+        linear-gradient(${angle}deg, transparent 18%, ${palette.mid}22 36%, ${palette.glow}45 48%, ${palette.accent}22 53%, ${palette.mid}18 60%, transparent 78%),
+        radial-gradient(ellipse 80% 65% at ${x2}% 80%, ${palette.mid}6B 0%, ${palette.deep}40 50%, transparent 82%),
+        radial-gradient(ellipse 65% 55% at ${x1}% 18%, ${palette.deep}CC 0%, transparent 75%),
+        linear-gradient(160deg, ${palette.base} 0%, ${palette.deep} 65%, ${palette.base} 100%)
+      `;
+  }
+}
+
+function getTitleFontSize(displayTitle: string, size: "card" | "detail"): string {
+  const len = displayTitle.length;
+  const longestWord = displayTitle
     .split(/\s+/)
     .reduce((max, w) => Math.max(max, w.length), 1);
 
-  // Use shorter scale for single short words so they feel bold without overflowing
-  const target = len <= 12 ? Math.min(82 / Math.max(len * 0.62, 1), 16.5) : 78 / Math.max(longestWord * 0.62, 4.8);
-  const clampedCard = Math.max(8.5, Math.min(target, 16));
-  const clampedDetail = Math.max(6.2, Math.min(target * 0.9, 13.5));
+  if (size === "detail") {
+    if (len <= 14 && longestWord <= 12) return "clamp(30px, 5.8cqw, 58px)";
+    if (len <= 28 && longestWord <= 14) return "clamp(26px, 4.8cqw, 48px)";
+    return "clamp(22px, 3.8cqw, 38px)";
+  }
 
-  const cqw = size === "detail" ? clampedDetail : clampedCard;
-  const maxPx = size === "detail" ? 92 : 52;
-  const minPx = size === "detail" ? 28 : 19;
-
-  return `clamp(${minPx}px, ${cqw.toFixed(2)}cqw, ${maxPx}px)`;
+  if (len <= 12 && longestWord <= 10) return "clamp(20px, 8.8cqw, 32px)";
+  if (len <= 22 && longestWord <= 12) return "clamp(18px, 7.2cqw, 26px)";
+  return "clamp(16px, 6.2cqw, 22px)";
 }
 
 export interface SkillCoverArtProps {
@@ -120,161 +221,116 @@ export function SkillCoverArt({
   size = "card",
 }: SkillCoverArtProps) {
   const seed = hashString(slug || title);
-  const palette = SILK_PALETTES[seed % SILK_PALETTES.length];
-  const uid = `silk-${seed.toString(36)}`;
-
-  // Deterministic curve & glow positions unique to each skill
-  const startY = 720 + Math.round(seededUnit(seed, 1) * 170 - 60); // left side lower-mid
-  const endY = 60 + Math.round(seededUnit(seed, 2) * 260); // right side upper-mid
-  const c1x = 260 + Math.round(seededUnit(seed, 3) * 180);
-  const c1y = 660 - Math.round(seededUnit(seed, 4) * 180);
-  const c2x = 760 + Math.round(seededUnit(seed, 5) * 200);
-  const c2y = 320 + Math.round(seededUnit(seed, 6) * 220);
-
-  const glowX = Math.round(18 + seededUnit(seed, 7) * 64);
-  const glowY = Math.round(62 + seededUnit(seed, 8) * 24);
-  const ambientX = Math.round(70 - seededUnit(seed, 9) * 35);
-  const ambientY = Math.round(24 + seededUnit(seed, 10) * 30);
-
-  const silkPath = `M -80 ${startY} C ${c1x} ${c1y}, ${c2x} ${c2y}, 1280 ${endY}`;
+  const palette = COVER_PALETTES[seed % COVER_PALETTES.length];
+  const variant = (seed >>> 3) % 4;
   const isDetail = size === "detail";
+
+  const displayTitle = formatDisplayTitle(title);
   const shortDesc =
-    description && description.length > 96
-      ? `${description.slice(0, 96).trimEnd()}…`
+    description && description.length > 108
+      ? `${description.slice(0, 108).trimEnd()}…`
       : description;
 
   return (
     <div
-      className="skill-preview relative h-full w-full overflow-hidden select-none"
+      className="skill-preview relative h-full w-full overflow-hidden select-none ring-1 ring-inset ring-white/10"
       style={{
         backgroundColor: palette.base,
         containerType: "inline-size",
       }}
     >
-      {/* Ambient deep glow gradients */}
+      {/* GPU-friendly layered mesh gradient */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          backgroundImage: `
-            radial-gradient(ellipse 85% 65% at ${glowX}% ${glowY}%, ${palette.mid}80 0%, ${palette.deep}66 42%, transparent 78%),
-            radial-gradient(ellipse 75% 60% at ${ambientX}% ${ambientY}%, ${palette.deep}cc 0%, transparent 72%)
-          `,
+          backgroundImage: buildBackgroundLayers(palette, seed, variant),
         }}
         aria-hidden="true"
       />
 
-      {/* Procedural "silk" curved light streak */}
-      <svg
-        viewBox="0 0 1200 900"
-        preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none absolute inset-0 h-full w-full"
+      {/* Subtle architectural dot grid for tactile depth */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.14]"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(255,255,255,0.45) 0.75px, transparent 0.75px)",
+          backgroundSize: "18px 18px",
+          maskImage:
+            "radial-gradient(ellipse 85% 75% at 50% 45%, rgba(0,0,0,0.85) 0%, transparent 100%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 85% 75% at 50% 45%, rgba(0,0,0,0.85) 0%, transparent 100%)",
+        }}
         aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id={`${uid}-grad`} x1="0%" y1="90%" x2="100%" y2="10%">
-            <stop offset="0%" stopColor={palette.highlight} stopOpacity="0.92" />
-            <stop offset="28%" stopColor={palette.light} stopOpacity="0.85" />
-            <stop offset="65%" stopColor={palette.mid} stopOpacity="0.65" />
-            <stop offset="100%" stopColor={palette.deep} stopOpacity="0.1" />
-          </linearGradient>
-          <filter id={`${uid}-blur-wide`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="58" />
-          </filter>
-          <filter id={`${uid}-blur-mid`} x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="20" />
-          </filter>
-          <filter id={`${uid}-blur-core`} x="-10%" y="-10%" width="120%" height="120%">
-            <feGaussianBlur stdDeviation="4.5" />
-          </filter>
-        </defs>
+      />
 
-        {/* Broad atmospheric wash under the silk streak */}
-        <path
-          d={silkPath}
-          fill="none"
-          stroke={`url(#${uid}-grad)`}
-          strokeWidth="220"
-          strokeLinecap="round"
-          opacity="0.58"
-          filter={`url(#${uid}-blur-wide)`}
-        />
+      {/* Soft top edge highlight for glass polish */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        aria-hidden="true"
+      />
 
-        {/* Soft mid silk ribbon */}
-        <path
-          d={silkPath}
-          fill="none"
-          stroke={`url(#${uid}-grad)`}
-          strokeWidth="62"
-          strokeLinecap="round"
-          opacity="0.72"
-          filter={`url(#${uid}-blur-mid)`}
-        />
+      {/* Fine film grain */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.18] mix-blend-overlay"
+        style={{
+          backgroundImage: `url("${NOISE_SVG_DATA_URI}")`,
+          backgroundSize: "180px 180px",
+        }}
+        aria-hidden="true"
+      />
 
-        {/* Crisp highlight filament */}
-        <path
-          d={silkPath}
-          fill="none"
-          stroke={palette.highlight}
-          strokeWidth="12"
-          strokeLinecap="round"
-          opacity="0.55"
-          filter={`url(#${uid}-blur-core)`}
-        />
-      </svg>
-
-      {/* Darkened veil behind center text for crisp legibility */}
+      {/* Gentle center vignette so white type pops cleanly without crushing colors */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(ellipse 72% 52% at 50% 48%, rgba(3, 6, 3, 0.48) 0%, rgba(3, 6, 3, 0.16) 62%, transparent 100%)",
+            "radial-gradient(ellipse 78% 60% at 50% 48%, rgba(5, 8, 12, 0.28) 0%, transparent 72%)",
         }}
         aria-hidden="true"
       />
 
-      {/* Fine tactile film grain */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.26] mix-blend-overlay"
-        style={{
-          backgroundImage: `url("${NOISE_SVG_DATA_URI}")`,
-          backgroundSize: "190px 190px",
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Foreground centered layout matching reference */}
+      {/* Foreground centered layout */}
       <div
         className={`relative z-10 flex h-full w-full flex-col items-center ${
-          isDetail ? "justify-between px-6 pt-10 pb-6 sm:px-10 sm:pt-14 sm:pb-7" : "justify-center px-5 py-6"
+          isDetail
+            ? "justify-between px-6 pt-10 pb-6 sm:px-12 sm:pt-14 sm:pb-7"
+            : "justify-center px-6 py-7"
         }`}
       >
-        <div className={`flex flex-1 flex-col items-center justify-center text-center ${isDetail ? "w-full" : "w-full"}`}>
-          {/* Small outlined "Skill /" pill */}
-          <span className="inline-flex items-center rounded-full border border-white/25 bg-black/15 px-3 py-1 text-[11px] font-medium tracking-[0.01em] text-white/90 backdrop-blur-[2px] sm:px-3.5 sm:text-[12px]">
-            Skill /
-          </span>
-
-          {/* Bold skill name (~80% cover width, smaller for short names, capped max size) */}
+        <div className="flex w-full flex-1 flex-col items-center justify-center text-center">
+          {/* Refined pill */}
           <span
-            className={`mt-3 block max-w-[90%] font-bold leading-[1.06] tracking-[-0.03em] text-white drop-shadow-[0_2px_18px_rgba(0,0,0,0.42)] sm:mt-4 ${
-              isDetail ? "line-clamp-2" : "line-clamp-2"
-            }`}
-            style={{ fontSize: getTitleSizeStyle(title, size) }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3 py-1 text-[10.5px] font-medium tracking-[0.02em] text-white/90 backdrop-blur-sm sm:text-[11.5px]"
           >
-            {title}
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: palette.accent }}
+              aria-hidden="true"
+            />
+            <span>{category}</span>
           </span>
 
-          {/* Detail view: one-line description at 70% opacity */}
+          {/* Crisp, readable title */}
+          <span
+            className={`mt-3 block max-w-[92%] font-semibold leading-[1.15] tracking-[-0.025em] text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.35)] ${
+              isDetail ? "line-clamp-2 sm:mt-4" : "line-clamp-3"
+            }`}
+            style={{ fontSize: getTitleFontSize(displayTitle, size) }}
+          >
+            {displayTitle}
+          </span>
+
+          {/* Detail view: one-line description */}
           {isDetail && shortDesc && (
-            <p className="mt-4 max-w-[78%] truncate text-[14px] font-normal leading-relaxed text-white/70 sm:text-[16px]">
+            <p className="mt-4 max-w-[76%] truncate text-[14px] font-normal leading-relaxed text-white/75 sm:text-[15.5px]">
               {shortDesc}
             </p>
           )}
         </div>
 
-        {/* Detail view footer: thin divider, author left, category right */}
+        {/* Detail view footer */}
         {isDetail && (
-          <div className="mt-6 flex w-full items-center justify-between gap-4 border-t border-white/20 pt-4 text-[13px] text-white/75 sm:text-[14px]">
+          <div className="mt-6 flex w-full items-center justify-between gap-4 border-t border-white/15 pt-4 text-[13px] text-white/75 sm:text-[14px]">
             <span className="truncate">
               {authorName ? `by ${authorName}` : "by Skills Gallery"}
             </span>
