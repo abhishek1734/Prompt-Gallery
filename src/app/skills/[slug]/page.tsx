@@ -67,7 +67,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-3">
             {/* Preview frame matching cover-silk reference */}
             <div className="space-y-3">
-              <div className="aspect-[16/9] w-full overflow-hidden rounded-[12px] bg-[#050A03] sm:aspect-[16/8.5]">
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[12px] bg-[#050A03] sm:aspect-[16/8.5]">
                 {skill.preview_type === "video" && skill.preview_url ? (
                   <video
                     src={skill.preview_url}
@@ -92,16 +92,20 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                     size="detail"
                   />
                 )}
+
+                {/* Like icon + Save button overlaid at cover's top-right */}
+                <div className="absolute top-3 right-3 z-20">
+                  <SaveSkillButton
+                    skillId={skill.id}
+                    title={skill.title}
+                    initialLikeCount={skill.like_count}
+                  />
+                </div>
               </div>
 
-              {/* Like + Save + Visit Repo grouped together at bottom-right below cover image */}
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <SaveSkillButton
-                  skillId={skill.id}
-                  title={skill.title}
-                  initialLikeCount={skill.like_count}
-                />
-                {skill.source_url && (
+              {/* Visit Repo below cover image at bottom-right */}
+              {skill.source_url && (
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <a
                     href={skill.source_url}
                     target="_blank"
@@ -111,8 +115,8 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                     <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
                     <span>Visit Repo</span>
                   </a>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Instructions */}

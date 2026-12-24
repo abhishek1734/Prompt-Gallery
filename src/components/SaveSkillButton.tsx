@@ -42,14 +42,16 @@ export function SaveSkillButton({
   }
 
   return (
-    <div className="relative inline-flex items-center gap-2">
+    <div className="relative inline-flex items-center gap-1.5">
       <button
         type="button"
         onClick={() => void handleLike()}
         aria-label={liked ? `Unlike ${title}` : `Like ${title}`}
         aria-pressed={liked}
-        className={`btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-          liked ? "border-primary/40 text-primary" : ""
+        className={`pressable inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-[12.5px] font-medium shadow-sm backdrop-blur-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+          liked
+            ? "bg-background text-primary"
+            : "bg-background/95 text-foreground hover:bg-background"
         }`}
       >
         <Heart
@@ -66,8 +68,10 @@ export function SaveSkillButton({
         onClick={() => void handleSave()}
         aria-label={saved ? `Remove ${title} from saved` : `Save ${title}`}
         aria-pressed={saved}
-        className={`btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-          saved ? "border-primary/40 text-primary" : ""
+        className={`pressable inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[12.5px] font-medium shadow-sm backdrop-blur-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+          saved
+            ? "bg-background text-primary"
+            : "bg-background/95 text-foreground hover:bg-background"
         }`}
       >
         <Bookmark
@@ -82,7 +86,7 @@ export function SaveSkillButton({
       {error && (
         <span
           role="alert"
-          className="absolute right-0 bottom-full mb-2 whitespace-nowrap rounded-full bg-foreground px-3 py-1 text-[11.5px] font-medium text-background shadow-md"
+          className="absolute top-full right-0 mt-2 whitespace-nowrap rounded-full bg-foreground px-3 py-1 text-[11.5px] font-medium text-background shadow-md"
         >
           {error}
         </span>
