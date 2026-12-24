@@ -14,22 +14,22 @@ import type { SkillCategory } from "@/types/database";
 
 type AuthMode = "signup" | "signin";
 
+/** Reuse the exact 2x2 masonry logo icon from Sidebar.tsx. */
 function LogoMark() {
   return (
-    <span
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="currentColor"
       aria-hidden="true"
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-primary text-white shadow-sm"
+      className="shrink-0 text-primary"
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M5 17L12 4L19 17H5Z"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <circle cx="12" cy="13.5" r="2" fill="currentColor" />
-      </svg>
-    </span>
+      <rect x="2" y="2" width="7" height="9" rx="2" />
+      <rect x="11" y="2" width="7" height="5" rx="2" opacity="0.45" />
+      <rect x="11" y="9" width="7" height="9" rx="2" />
+      <rect x="2" y="13" width="7" height="5" rx="2" opacity="0.45" />
+    </svg>
   );
 }
 
@@ -153,7 +153,7 @@ function ShowcaseColumn({
       {doubled.map((item, idx) => (
         <div
           key={`${item.slug}-${idx}`}
-          className="aspect-[5/4] overflow-hidden rounded-[12px] border border-white/15 bg-white/5 shadow-xl"
+          className="aspect-[4/3] overflow-hidden rounded-[12px] bg-white/5 shadow-xl ring-1 ring-white/10"
         >
           <SkillCoverArt
             title={item.title}
@@ -325,9 +325,9 @@ export function AuthPageClient() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-background lg:grid-cols-2">
+    <div className="grid min-h-screen grid-cols-1 bg-background lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
       {/* Left panel: OAuth + Email Sign up / Sign in */}
-      <div className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
+      <div className="flex flex-col justify-between px-6 py-7 sm:px-12 lg:h-screen lg:overflow-y-auto lg:px-14 lg:py-8">
         <div>
           <Link
             href="/"
@@ -338,7 +338,7 @@ export function AuthPageClient() {
           </Link>
         </div>
 
-        <div className="mx-auto my-10 w-full max-w-[400px]">
+        <div className="mx-auto my-6 w-full max-w-[400px]">
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-[28px] font-semibold tracking-tight text-foreground">
               {mode === "signup" ? "Create an account" : "Welcome back"}
@@ -613,36 +613,36 @@ export function AuthPageClient() {
       </div>
 
       {/* Right panel: Atmospheric fintech blue backdrop + smooth vertical marquee */}
-      <div className="relative hidden overflow-hidden bg-[#060b24] lg:flex lg:flex-col lg:justify-between">
+      <div className="relative hidden overflow-hidden bg-[#060b24] lg:flex lg:h-screen lg:flex-col">
         {/* Ambient radial glow + subtle grid texture matching reference */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              "radial-gradient(ellipse 80% 60% at 70% 25%, rgba(59, 70, 242, 0.52) 0%, rgba(15, 23, 72, 0.4) 45%, transparent 78%), linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)",
+              "radial-gradient(ellipse 80% 60% at 70% 20%, rgba(59, 70, 242, 0.52) 0%, rgba(15, 23, 72, 0.4) 45%, transparent 78%), linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)",
             backgroundSize: "100% 100%, 44px 44px, 44px 44px",
           }}
         />
 
-        <div className="relative z-10 px-12 pt-14">
+        <div className="relative z-10 shrink-0 px-12 pt-12 pb-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[12px] font-medium text-white/90 backdrop-blur-xs">
             <Sparkles size={13} strokeWidth={1.75} aria-hidden="true" />
             <span>1,600+ curated AI skills</span>
           </div>
-          <h2 className="mt-5 max-w-[460px] text-[28px] leading-snug font-semibold tracking-tight text-white">
-            &ldquo;Everything my coding and writing agents need in one fast,
-            trusted gallery.&rdquo;
+          <h2 className="mt-4 max-w-[460px] text-[28px] leading-snug font-semibold tracking-tight text-white">
+            Discover, test, and reuse proven AI skills.
           </h2>
-          <p className="mt-3 text-[14px] text-white/65">
-            Works across Claude Code, Codex, Cursor, Gemini CLI, and more.
+          <p className="mt-2.5 max-w-[440px] text-[14.5px] leading-relaxed text-white/65">
+            Browse curated SKILL.md workflows and prompts built for Claude Code,
+            Codex, Cursor, Gemini CLI, and more.
           </p>
         </div>
 
         {/* Auto-scrolling vertical cards with fade-in bottom / fade-out top */}
         <div
           aria-hidden="true"
-          className="auth-marquee-mask relative z-10 mx-10 mt-6 h-[500px] flex-1 overflow-hidden"
+          className="auth-marquee-mask relative z-10 mx-10 mt-4 min-h-0 flex-1 overflow-hidden"
         >
           <div className="grid grid-cols-2 gap-4 pt-4">
             <ShowcaseColumn items={SHOWCASE_COL_A} />
