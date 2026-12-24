@@ -1,6 +1,19 @@
 "use client";
 
-import { Eye, EyeOff, MailCheck, Sparkles } from "lucide-react";
+import {
+  Code2,
+  Eye,
+  EyeOff,
+  MailCheck,
+  Megaphone,
+  Palette,
+  PenLine,
+  Search,
+  Sparkles,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -9,7 +22,8 @@ import {
   isDisposableEmail,
   isValidEmailFormat,
 } from "@/lib/disposable-emails";
-import { SkillCoverArt } from "@/components/SkillCoverArt";
+import { AgentIcon } from "@/components/AgentIcon";
+import type { SupportedAgent } from "@/lib/agents";
 import type { SkillCategory } from "@/types/database";
 
 type AuthMode = "signup" | "signin";
@@ -74,67 +88,94 @@ function GitHubIcon() {
   );
 }
 
-const SHOWCASE_COL_A: {
+const CATEGORY_META: Record<
+  SkillCategory,
+  { icon: LucideIcon; accent: string }
+> = {
+  Writing: { icon: PenLine, accent: "text-sky-300 bg-sky-400/15" },
+  Coding: { icon: Code2, accent: "text-indigo-300 bg-indigo-400/15" },
+  Design: { icon: Palette, accent: "text-violet-300 bg-violet-400/15" },
+  Research: { icon: Search, accent: "text-cyan-300 bg-cyan-400/15" },
+  Marketing: { icon: Megaphone, accent: "text-blue-300 bg-blue-400/15" },
+  Productivity: { icon: Zap, accent: "text-emerald-300 bg-emerald-400/15" },
+};
+
+interface ShowcaseItem {
   title: string;
   slug: string;
   category: SkillCategory;
   author: string;
-}[] = [
+  summary: string;
+  agents: SupportedAgent[];
+}
+
+const SHOWCASE_COL_A: ShowcaseItem[] = [
   {
     title: "Frontend Design",
     slug: "frontend-design",
     category: "Design",
     author: "anthropics",
+    summary: "Craft distinctive, non-generic web interfaces with clear type and layout.",
+    agents: ["Claude Code", "Cursor", "Codex"],
   },
   {
     title: "Code Reviewer",
     slug: "code-reviewer",
     category: "Coding",
     author: "vercel",
+    summary: "Catch bugs, edge cases, and regressions before every pull request.",
+    agents: ["Claude Code", "GitHub Copilot", "Cursor"],
   },
   {
     title: "SEO Audit",
     slug: "seo-audit",
     category: "Marketing",
     author: "coreyhaines",
+    summary: "Audit crawlability, meta tags, structure, and keyword gaps fast.",
+    agents: ["Claude Code", "Codex", "Gemini CLI"],
   },
   {
     title: "Deep Research",
     slug: "deep-research",
     category: "Research",
     author: "openai",
+    summary: "Synthesize sources, compare tradeoffs, and cite key findings clearly.",
+    agents: ["Codex", "Claude Code", "Gemini CLI"],
   },
 ];
 
-const SHOWCASE_COL_B: {
-  title: string;
-  slug: string;
-  category: SkillCategory;
-  author: string;
-}[] = [
+const SHOWCASE_COL_B: ShowcaseItem[] = [
   {
     title: "Taste Copywriting",
     slug: "taste-copywriting",
     category: "Writing",
     author: "leonxlnx",
+    summary: "Write crisp, natural UI and product copy without robotic filler.",
+    agents: ["Claude Code", "Cursor"],
   },
   {
     title: "Fix Layout Shift",
     slug: "fix-layout-shift",
     category: "Coding",
     author: "emilkowalski",
+    summary: "Track down CLS jumps across load and interactions and fix root causes.",
+    agents: ["Claude Code", "Cursor", "Codex"],
   },
   {
     title: "Release Workflows",
     slug: "release-workflows",
     category: "Productivity",
     author: "github",
+    summary: "Automate changelogs, checks, and clean tagged releases effortlessly.",
+    agents: ["GitHub Copilot", "Claude Code"],
   },
   {
     title: "Design Systems",
     slug: "design-systems",
     category: "Design",
     author: "pbakaus",
+    summary: "Standardize tokens, spacing, contrast, and reusable component specs.",
+    agents: ["Claude Code", "Cursor", "Gemini CLI"],
   },
 ];
 
@@ -142,7 +183,7 @@ function ShowcaseColumn({
   items,
   slow = false,
 }: {
-  items: typeof SHOWCASE_COL_A;
+  items: ShowcaseItem[];
   slow?: boolean;
 }) {
   const doubled = [...items, ...items];
@@ -150,20 +191,48 @@ function ShowcaseColumn({
     <div
       className={`flex flex-col gap-3.5 ${slow ? "auth-marquee-track-slow" : "auth-marquee-track"}`}
     >
-      {doubled.map((item, idx) => (
-        <div
-          key={`${item.slug}-${idx}`}
-          className="aspect-[4/3] overflow-hidden rounded-[12px] bg-white/5 shadow-xl ring-1 ring-white/10"
-        >
-          <SkillCoverArt
-            title={item.title}
-            slug={item.slug}
-            category={item.category}
-            authorName={item.author}
-            size="card"
-          />
-        </div>
-      ))}
+      {doubled.map((item, idx) => {
+        const meta = CATEGORY_META[item.category];
+        const Icon = meta.icon;
+        return (
+          <div
+            key={`${item.slug}-${idx}`}
+            className="rounded-[14px] border border-white/[0.08] bg-white/[0.045] p-4 backdrop-blur-md transition-colors hover:border-white/[0.16] hover:bg-white/[0.07]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${meta.accent}`}
+              >
+                <Icon size={12} strokeWidth={1.75} aria-hidden="true" />
+                <span>{item.category}</span>
+              </span>
+              <span className="truncate text-[11px] text-white/45">
+                @{item.author}
+              </span>
+            </div>
+
+            <p className="mt-3 text-[15px] font-semibold tracking-tight text-white">
+              {item.title}
+            </p>
+            <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-white/60">
+              {item.summary}
+            </p>
+
+            <div className="mt-3.5 flex items-center justify-between border-t border-white/[0.07] pt-2.5">
+              <span className="text-[11px] font-medium text-white/45">
+                SKILL.md
+              </span>
+              <div className="flex items-center gap-1.5 text-white/75">
+                {item.agents.map((agent) => (
+                  <span key={agent} className="inline-flex">
+                    <AgentIcon agent={agent} size={13} />
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -325,7 +394,16 @@ export function AuthPageClient() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-background lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
+    <div className="relative grid min-h-screen grid-cols-1 bg-background lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
+      {/* Top-right close button to return to homepage */}
+      <Link
+        href="/"
+        aria-label="Close and return to homepage"
+        className="pressable fixed top-5 right-5 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface/90 text-foreground backdrop-blur-md hover:bg-surface-hover lg:border-white/15 lg:bg-white/10 lg:text-white lg:hover:bg-white/20"
+      >
+        <X size={18} strokeWidth={1.75} aria-hidden="true" />
+      </Link>
+
       {/* Left panel: OAuth + Email Sign up / Sign in */}
       <div className="flex flex-col justify-between px-6 py-7 sm:px-12 lg:h-screen lg:overflow-y-auto lg:px-14 lg:py-8">
         <div>
@@ -612,28 +690,28 @@ export function AuthPageClient() {
         </p>
       </div>
 
-      {/* Right panel: Atmospheric fintech blue backdrop + smooth vertical marquee */}
-      <div className="relative hidden overflow-hidden bg-[#060b24] lg:flex lg:h-screen lg:flex-col">
-        {/* Ambient radial glow + subtle grid texture matching reference */}
+      {/* Right panel: Sleek dark glass showcase + smooth vertical marquee */}
+      <div className="relative hidden overflow-hidden border-l border-white/[0.06] bg-[#080c1c] lg:flex lg:h-screen lg:flex-col">
+        {/* Soft electric-blue ambient glow + subtle dot/grid texture */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              "radial-gradient(ellipse 80% 60% at 70% 20%, rgba(59, 70, 242, 0.52) 0%, rgba(15, 23, 72, 0.4) 45%, transparent 78%), linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)",
-            backgroundSize: "100% 100%, 44px 44px, 44px 44px",
+              "radial-gradient(ellipse 75% 55% at 50% 60%, rgba(59, 70, 242, 0.28) 0%, rgba(15, 23, 72, 0.16) 50%, transparent 80%), linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)",
+            backgroundSize: "100% 100%, 40px 40px, 40px 40px",
           }}
         />
 
-        <div className="relative z-10 shrink-0 px-12 pt-12 pb-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[12px] font-medium text-white/90 backdrop-blur-xs">
+        <div className="relative z-10 shrink-0 px-12 pt-11 pr-16 pb-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-[12px] font-medium text-white/85 backdrop-blur-xs">
             <Sparkles size={13} strokeWidth={1.75} aria-hidden="true" />
             <span>1,600+ curated AI skills</span>
           </div>
-          <h2 className="mt-4 max-w-[460px] text-[28px] leading-snug font-semibold tracking-tight text-white">
+          <h2 className="mt-4 max-w-[440px] text-[27px] leading-snug font-semibold tracking-tight text-white">
             Discover, test, and reuse proven AI skills.
           </h2>
-          <p className="mt-2.5 max-w-[440px] text-[14.5px] leading-relaxed text-white/65">
+          <p className="mt-2 max-w-[430px] text-[14.5px] leading-relaxed text-white/60">
             Browse curated SKILL.md workflows and prompts built for Claude Code,
             Codex, Cursor, Gemini CLI, and more.
           </p>
@@ -642,11 +720,11 @@ export function AuthPageClient() {
         {/* Auto-scrolling vertical cards with fade-in bottom / fade-out top */}
         <div
           aria-hidden="true"
-          className="auth-marquee-mask relative z-10 mx-10 mt-4 min-h-0 flex-1 overflow-hidden"
+          className="auth-marquee-mask relative z-10 mx-10 mt-3 min-h-0 flex-1 overflow-hidden"
         >
-          <div className="grid grid-cols-2 gap-4 pt-4">
+          <div className="grid grid-cols-2 gap-3.5 pt-4">
             <ShowcaseColumn items={SHOWCASE_COL_A} />
-            <div className="pt-12">
+            <div className="pt-10">
               <ShowcaseColumn items={SHOWCASE_COL_B} slow />
             </div>
           </div>
