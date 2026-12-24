@@ -60,11 +60,38 @@ function toSlug(sourceRepo: string, skillPath: string): string {
   return raw.slice(0, 80) || "curated-skill";
 }
 
+function extractDescriptionFromMarkdown(md: string | null | undefined): string | null {
+  if (!md) return null;
+  const fmMatch = md.match(/^---\s*\n([\s\S]*?)\n---/);
+  if (fmMatch) {
+    const descMatch = fmMatch[1].match(/^description:\s*(.+)$/m);
+    if (descMatch?.[1]) {
+      const cleaned = descMatch[1].trim().replace(/^["']|["']$/g, "");
+      if (cleaned && cleaned !== "|" && cleaned !== ">") {
+        return cleaned;
+      }
+    }
+  }
+  const withoutFm = md.replace(/^---[\s\S]*?---\s*/m, "");
+  for (const rawLine of withoutFm.split("\n")) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#") || line.startsWith("```") || line.startsWith("[Excerpt")) {
+      continue;
+    }
+    const clean = line.replace(/[*_`]/g, "").trim();
+    if (clean.length >= 20) {
+      return clean.length > 220 ? `${clean.slice(0, 217).trimEnd()}…` : clean;
+    }
+  }
+  return null;
+}
+
 async function fetchGitHubRepoMeta(repo: string): Promise<{
   stars?: number;
   license?: string | null;
   updatedAt?: string | null;
   avatarUrl?: string | null;
+  description?: string | null;
 }> {
   if (!repo || !repo.includes("/")) return {};
   const headers: Record<string, string> = {
@@ -82,12 +109,14 @@ async function fetchGitHubRepoMeta(repo: string): Promise<{
     if (!res.ok) return {};
     const json = (await res.json()) as {
       stargazers_count?: number;
+      description?: string | null;
       license?: { spdx_id?: string | null } | null;
       pushed_at?: string | null;
       owner?: { avatar_url?: string | null } | null;
     };
     return {
       stars: json.stargazers_count,
+      description: json.description?.trim() || null,
       license:
         json.license?.spdx_id && json.license.spdx_id !== "NOASSERTION"
           ? json.license.spdx_id
@@ -224,19 +253,34 @@ export async function runDailySkillsSync(): Promise<{
 
   // 3. Enrich and upsert into Supabase
   const nowIso = new Date().toISOString();
+  const repoMetaCache = new Map<
+    string,
+    Awaited<ReturnType<typeof fetchGitHubRepoMeta>>
+  >();
   let synced = 0;
 
   for (const candidate of candidatesByKey.values()) {
-    const ghMeta = await fetchGitHubRepoMeta(candidate.sourceRepo);
+    let ghMeta = repoMetaCache.get(candidate.sourceRepo);
+    if (!ghMeta) {
+      ghMeta = await fetchGitHubRepoMeta(candidate.sourceRepo);
+      repoMetaCache.set(candidate.sourceRepo, ghMeta);
+    }
+
     const license = candidate.license ?? ghMeta.license ?? null;
     const stars = Math.max(candidate.stars, ghMeta.stars ?? 0);
     const repoUpdatedAt = candidate.repoUpdatedAt ?? ghMeta.updatedAt ?? null;
     const avatarUrl = ghMeta.avatarUrl ?? candidate.authorAvatarUrl;
 
+    const bestDescription =
+      candidate.description.trim() ||
+      extractDescriptionFromMarkdown(candidate.rawMarkdown) ||
+      ghMeta.description ||
+      "";
+
     const allowsFull = isPermissiveLicense(license);
     const curated = extractCuratedDetails({
       title: candidate.title,
-      description: candidate.description,
+      description: bestDescription,
       rawMarkdown: candidate.rawMarkdown,
       tags: candidate.tags,
       repoFiles: candidate.repoFiles,
@@ -244,14 +288,14 @@ export async function runDailySkillsSync(): Promise<{
 
     const compatibility = classifyAgentCompatibility({
       rawMarkdown: candidate.rawMarkdown,
-      description: candidate.description,
+      description: bestDescription,
       repoFiles: candidate.repoFiles,
     });
 
     const compatibleTools = highestConfirmedAgents(compatibility);
     const category = mapCategory(
       candidate.tags,
-      `${candidate.title} ${candidate.description}`
+      `${candidate.title} ${bestDescription}`
     );
 
     const instructionsToStore = candidate.rawMarkdown

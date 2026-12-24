@@ -89,7 +89,22 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
   }
 
   const authorDisplay = skill.author_name || skill.author.name;
-  const summaryText = skill.summary || skill.description;
+  const rawSummary = skill.summary || skill.description;
+  const isPlaceholderSummary =
+    !rawSummary || /^Curated workflow skill for /i.test(rawSummary.trim());
+  const extractedSummary = isPlaceholderSummary
+    ? (() => {
+        const md = skill.instructions || "";
+        const fm = md.match(/^---\s*\n([\s\S]*?)\n---/);
+        if (fm) {
+          const d = fm[1].match(/^description:\s*(.+)$/m);
+          const clean = d?.[1]?.trim().replace(/^["']|["']$/g, "");
+          if (clean && clean !== "|" && clean !== ">") return clean;
+        }
+        return null;
+      })()
+    : null;
+  const summaryText = extractedSummary || rawSummary;
   const useCases = skill.use_cases ?? [];
   const requirements = skill.requirements ?? [];
   const allowsFull =
@@ -429,9 +444,14 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                         href={skill.source_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+                        className="inline-flex items-center gap-1 text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
                       >
-                        {skill.source_repo || "GitHub"}
+                        <span>{skill.source_repo || "GitHub"}</span>
+                        <ArrowUpRight
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
                       </a>
                     ) : (
                       <span className="text-muted">Original</span>
@@ -439,18 +459,6 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   </dd>
                 </div>
               </dl>
-
-              {skill.source_url && (
-                <a
-                  href={skill.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary flex w-full items-center justify-center gap-1.5 px-3 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  <span>View original source</span>
-                  <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
-                </a>
-              )}
 
               {skill.tags.length > 0 && (
                 <div className="border-t border-border pt-5">
