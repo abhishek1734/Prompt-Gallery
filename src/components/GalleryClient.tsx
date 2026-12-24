@@ -538,14 +538,22 @@ export function GalleryClient({
       return true;
     }
 
-    // Default smart/AI expanded keyword matching
+    // Default smart/AI expanded keyword matching (word-boundary so "ui" doesn't match "build")
     if (smartIntent && smartIntent.query.toLowerCase() === q) {
-      const kwMatch = smartIntent.keywords.some(
-        (kw) =>
-          titleLower.includes(kw) ||
-          descLower.includes(kw) ||
-          tagsLower.some((tag) => tag.includes(kw))
-      );
+      const haystack = `${skill.title} ${skill.summary || skill.description} ${skill.tags.join(" ")}`;
+      const kwMatch = smartIntent.keywords.some((kw) => {
+        const clean = kw.trim();
+        if (!clean) return false;
+        if (clean.length <= 3) {
+          const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          return new RegExp(`\\b${escaped}\\b`, "i").test(haystack);
+        }
+        return (
+          titleLower.includes(clean) ||
+          descLower.includes(clean) ||
+          tagsLower.some((tag) => tag.includes(clean))
+        );
+      });
       if (kwMatch) return true;
     }
 
@@ -1132,6 +1140,56 @@ export function GalleryClient({
                 )}
               </div>
             </motion.div>
+          ) : q.length >= 2 && category === "All" ? (
+            <div className="space-y-8">
+              {(() => {
+                const grouped = new Map<SkillCategory, SkillWithAuthor[]>();
+                for (const skill of filteredSkills) {
+                  const list = grouped.get(skill.category) ?? [];
+                  list.push(skill);
+                  grouped.set(skill.category, list);
+                }
+                const priority = new Set<string>(
+                  smartIntent && smartIntent.query.toLowerCase() === q
+                    ? smartIntent.categories
+                    : []
+                );
+                const ordered = Array.from(grouped.entries()).sort(
+                  ([catA, listA], [catB, listB]) => {
+                    const pA = priority.has(catA) ? 1 : 0;
+                    const pB = priority.has(catB) ? 1 : 0;
+                    if (pA !== pB) return pB - pA;
+                    return listB.length - listA.length;
+                  }
+                );
+                return ordered.map(([cat, list]) => (
+                  <section key={cat} aria-label={`${cat} skills`}>
+                    <div className="mb-3 flex items-center gap-3">
+                      <h2 className="shrink-0 text-[13.5px] font-semibold tracking-tight text-foreground">
+                        {cat} Skills
+                      </h2>
+                      <span
+                        aria-hidden="true"
+                        className="h-px flex-1 bg-border"
+                      />
+                      <span className="shrink-0 text-[12px] tabular-nums text-muted">
+                        {list.length}
+                      </span>
+                    </div>
+                    <div className="columns-1 gap-3 sm:columns-2 lg:columns-3 2xl:columns-4">
+                      {list.map((skill, index) => (
+                        <SkillCard
+                          key={skill.id}
+                          skill={skill}
+                          index={index}
+                          onNotice={showNotice}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ));
+              })()}
+            </div>
           ) : (
             <>
               <section
