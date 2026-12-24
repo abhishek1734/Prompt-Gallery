@@ -69,7 +69,7 @@ export default function AboutPage() {
             </p>
             <div className="mt-5">
               <a
-                href="https://github.com/abhishek1734/Prompt-Gallery"
+                href="https://github.com/abhishek1734/Skills-Gallery"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-secondary inline-flex items-center px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

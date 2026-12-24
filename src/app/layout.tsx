@@ -12,6 +12,9 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://skillsgallery.vercel.app"
+  ),
   title: "Skills Gallery",
   description:
     "A curated gallery of reusable AI skills and prompts you can browse, filter, and copy.",

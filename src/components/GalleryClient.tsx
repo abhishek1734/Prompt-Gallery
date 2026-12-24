@@ -21,14 +21,17 @@ import { MenuModal, type MenuModalItem } from "@/components/MenuModal";
 import { SearchCommandModal } from "@/components/SearchCommandModal";
 import { AgentIcon } from "@/components/AgentIcon";
 import {
-  AGENT_SHORT_LABELS,
+  agentToSlug,
   COMPATIBILITY_LABELS,
   parseAgentParam,
   SUPPORTED_AGENTS,
   type CompatibilityStatus,
   type SupportedAgent,
 } from "@/lib/agents";
-import { isPermissiveLicense } from "@/lib/ingest/compatibility";
+import {
+  classifyAgentCompatibility,
+  isPermissiveLicense,
+} from "@/lib/ingest/compatibility";
 
 interface GalleryClientProps {
   skills: SkillWithAuthor[];
@@ -139,7 +142,9 @@ export function GalleryClient({
   const subTag = searchParams.get("tag") ?? "All";
   const sort = parseSort(searchParams.get("sort"));
   const period = parsePeriod(searchParams.get("period"));
-  const selectedAgents = parseAgentParam(searchParams.get("agents"));
+  const selectedAgents = parseAgentParam(
+    searchParams.get("agent") ?? searchParams.get("agents")
+  );
   const compatFilter = parseCompatFilter(searchParams.get("compat"));
   const licenseFilter = parseLicenseFilter(searchParams.get("license"));
   const auditFilter = parseAuditFilter(searchParams.get("audit"));
@@ -215,7 +220,11 @@ export function GalleryClient({
       }
     }
 
-    if (nextAgents.length > 0) params.set("agents", nextAgents.join(","));
+    if (nextAgents.length === 1) {
+      params.set("agent", agentToSlug(nextAgents[0]));
+    } else if (nextAgents.length > 1) {
+      params.set("agents", nextAgents.map(agentToSlug).join(","));
+    }
     if (nextCompat !== "all") params.set("compat", nextCompat);
     if (nextLicense !== "all") params.set("license", nextLicense);
     if (nextAudit !== "all") params.set("audit", nextAudit);
@@ -249,11 +258,9 @@ export function GalleryClient({
   }
 
   function handleToggleAgent(agent: SupportedAgent) {
-    const exists = selectedAgents.includes(agent);
-    const nextAgents = exists
-      ? selectedAgents.filter((a) => a !== agent)
-      : [...selectedAgents, agent];
-    updateUrl({ nextAgents });
+    const isAlreadySelected =
+      selectedAgents.length === 1 && selectedAgents[0] === agent;
+    updateUrl({ nextAgents: isAlreadySelected ? [] : [agent] });
   }
 
   function handleQueryChange(nextQuery: string) {
@@ -383,32 +390,25 @@ export function GalleryClient({
     ) {
       return false;
     }
-    if (selectedAgents.length > 0) {
-      const compat = skill.agent_compatibility;
-      if (compat && Object.keys(compat).length > 0) {
-        const matchesCompat = selectedAgents.some((agent) => {
+    if (selectedAgents.length > 0 || compatFilter !== "all") {
+      const compat =
+        skill.agent_compatibility &&
+        Object.keys(skill.agent_compatibility).length > 0
+          ? skill.agent_compatibility
+          : classifyAgentCompatibility({
+              rawMarkdown: skill.instructions,
+              description: skill.description,
+              declaredTools: skill.compatible_tools,
+            });
+
+      if (selectedAgents.length > 0) {
+        const matchesSelected = selectedAgents.some((agent) => {
           const st = compat[agent]?.status;
           if (compatFilter !== "all") return st === compatFilter;
           return st === "confirmed" || st === "likely";
         });
-        if (!matchesCompat) return false;
-      } else {
-        const toolsLower = skill.compatible_tools.map((t) => t.toLowerCase());
-        const matchesAll = toolsLower.some(
-          (t) => t === "all ai agents" || t === "all"
-        );
-        if (!matchesAll) {
-          const matchesSelected = selectedAgents.some((agent) =>
-            toolsLower.includes(agent.toLowerCase())
-          );
-          if (!matchesSelected) return false;
-        }
-      }
-    } else if (compatFilter !== "all") {
-      const compat = skill.agent_compatibility;
-      if (!compat || Object.keys(compat).length === 0) {
-        if (compatFilter !== "unknown") return false;
-      } else {
+        if (!matchesSelected) return false;
+      } else if (compatFilter !== "all") {
         const anyMatch = Object.values(compat).some(
           (entry) => entry?.status === compatFilter
         );
@@ -480,12 +480,11 @@ export function GalleryClient({
       const inWindow =
         nowMs !== null
           ? baseFiltered.filter((s) => {
-              const ts = Date.parse(s.created_at);
-              return Number.isNaN(ts) || ts >= cutoff;
+              const ts = Date.parse(s.repo_updated_at || s.created_at);
+              return !Number.isNaN(ts) && ts >= cutoff;
             })
           : baseFiltered;
-      const pool = inWindow.length > 0 ? inWindow : baseFiltered;
-      return [...pool].sort(
+      return [...inWindow].sort(
         (a, b) =>
           (b.installs ?? 0) + b.like_count - ((a.installs ?? 0) + a.like_count)
       );
@@ -590,10 +589,8 @@ export function GalleryClient({
                               : "bg-surface text-foreground/85 hover:bg-surface-hover hover:text-foreground"
                           }`}
                         >
-                          <AgentIcon agent={agent} size={13} />
-                          <span className="hidden xl:inline">
-                            {AGENT_SHORT_LABELS[agent]}
-                          </span>
+                          <AgentIcon agent={agent} size={14} />
+                          <span>{agent}</span>
                         </button>
                       );
                     })}

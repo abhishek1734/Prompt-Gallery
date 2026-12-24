@@ -29,3 +29,6 @@ create index if not exists idx_skills_installs_desc on public.skills (installs d
 create index if not exists idx_skills_stars_desc on public.skills (stars desc);
 create index if not exists idx_skills_repo_updated_desc on public.skills (repo_updated_at desc nulls last);
 create index if not exists idx_skills_audit_status on public.skills (audit_status);
+
+grant select, insert, update, delete on public.skills to service_role;
+
