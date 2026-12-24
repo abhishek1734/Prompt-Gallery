@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthPageClient } from "@/components/AuthPageClient";
+import { AuthSkeleton } from "@/components/Skeletons";
 
 export const metadata: Metadata = {
   title: "Sign in — Skills Gallery",
@@ -10,13 +11,7 @@ export const metadata: Metadata = {
 
 export default function AuthPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-background text-[15px] text-muted">
-          Loading…
-        </div>
-      }
-    >
+    <Suspense fallback={<AuthSkeleton />}>
       <AuthPageClient />
     </Suspense>
   );

@@ -150,6 +150,18 @@ export const CATEGORY_SUBCATEGORIES: Record<SkillCategory, SubcategoryDef[]> = {
       pattern:
         /\b(prototype|prototyping|mockup|wireframe|canvas|sketch|html|interactive|variant|demo)\b/i,
     },
+    {
+      slug: "video-editing",
+      label: "Video Editing",
+      pattern:
+        /\b(video|video editing|remotion|hyperframes|ffmpeg|reel|shorts|youtube|edit video|timeline|motion graphics|caption)\b/i,
+    },
+    {
+      slug: "image-editing",
+      label: "Image & Graphics",
+      pattern:
+        /\b(image editing|graphic design|thumbnail|photoshop|lightroom|photo|retouch|banner|poster|cover image|canva|image generation|midjourney|flux)\b/i,
+    },
   ],
   Research: [
     {

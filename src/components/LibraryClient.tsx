@@ -11,6 +11,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useInteractions } from "@/components/InteractionsProvider";
 import { PageShell } from "@/components/PageShell";
 import { SkillCard } from "@/components/SkillCard";
+import { ListPageSkeleton } from "@/components/Skeletons";
 
 type LibraryTab = "saved" | "liked" | "submissions";
 
@@ -242,7 +243,7 @@ export function LibraryClient() {
 
         <div className="pt-6">
           {authLoading ? (
-            <p className="text-[14px] text-muted">Loading account…</p>
+            <ListPageSkeleton cards={6} />
           ) : !user ? (
             <div className="rounded-[12px] bg-surface px-6 py-14 text-center">
               <h2 className="text-[17px] font-medium text-foreground">
@@ -341,7 +342,7 @@ export function LibraryClient() {
               <p className="mt-1 text-[14px] text-muted">{loadError}</p>
             </div>
           ) : loadingData ? (
-            <p className="text-[14px] text-muted">Loading your skills…</p>
+            <ListPageSkeleton cards={6} />
           ) : activeList.length === 0 ? (
             <div className="rounded-[12px] bg-surface px-6 py-14 text-center">
               <p className="text-[15px] text-foreground">

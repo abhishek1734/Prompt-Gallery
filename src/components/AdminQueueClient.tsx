@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Skill, SkillStatus } from "@/types/database";
 import { useAuth } from "@/components/AuthProvider";
+import { ListPageSkeleton } from "@/components/Skeletons";
 
 type QueueFilter = "pending" | "approved" | "rejected" | "all";
 
@@ -168,7 +169,7 @@ export function AdminQueueClient() {
       )}
 
       {loading ? (
-        <p className="text-[14px] text-muted">Loading queue…</p>
+        <ListPageSkeleton cards={6} />
       ) : visible.length === 0 ? (
         <div className="rounded-[12px] bg-surface px-6 py-12 text-center text-[14px] text-muted">
           No {filter === "all" ? "" : filter} skills in the queue.

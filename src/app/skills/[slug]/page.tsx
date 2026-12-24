@@ -32,6 +32,7 @@ import {
 } from "@/lib/github-guide";
 import { InstallGuide } from "@/components/InstallGuide";
 import { DetailCoverMedia } from "@/components/DetailCoverMedia";
+import { DetailSkeleton } from "@/components/Skeletons";
 
 interface SkillDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -70,9 +71,7 @@ function formatDateLabel(iso: string | null | undefined): string {
 function DetailFallback() {
   return (
     <PageShell activePage="detail">
-      <div className="px-4 py-10 sm:px-6 lg:px-8">
-        <p className="text-[15px] text-muted">Loading skill…</p>
-      </div>
+      <DetailSkeleton />
     </PageShell>
   );
 }

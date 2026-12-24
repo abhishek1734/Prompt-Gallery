@@ -136,6 +136,7 @@ export interface SyncOptions {
   perPage?: number;
   includeSkillsMp?: boolean;
   includeDetail?: boolean;
+  query?: string;
 }
 
 function normalizeTitle(title: string): string {
@@ -171,6 +172,7 @@ export async function runDailySkillsSync(options: SyncOptions = {}): Promise<{
   const perPage = Math.min(500, Math.max(10, options.perPage ?? 100));
   const includeSkillsMp = options.includeSkillsMp ?? view === "all";
   const includeDetail = options.includeDetail ?? true;
+  const query = options.query?.trim() || undefined;
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -193,7 +195,7 @@ export async function runDailySkillsSync(options: SyncOptions = {}): Promise<{
   // 1. Primary source: skills.sh
   try {
     const lists =
-      view === "all"
+      view === "all" && !query
         ? await Promise.all([
             fetchSkillsShList("all-time", perPage, page).catch(() => []),
             fetchSkillsShList("trending", Math.min(perPage, 100), page).catch(
@@ -201,7 +203,14 @@ export async function runDailySkillsSync(options: SyncOptions = {}): Promise<{
             ),
             fetchSkillsShList("hot", Math.min(perPage, 50), page).catch(() => []),
           ])
-        : [await fetchSkillsShList(view, perPage, page).catch(() => [])];
+        : [
+            await fetchSkillsShList(
+              view === "all" ? "all-time" : view,
+              perPage,
+              page,
+              query
+            ).catch(() => []),
+          ];
 
     fetchedCount = lists.reduce((acc, list) => acc + list.length, 0);
     hasMore = lists.some((list) => list.length >= perPage);

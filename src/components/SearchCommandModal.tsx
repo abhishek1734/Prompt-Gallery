@@ -19,6 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { SkillWithAuthor } from "@/lib/skills";
 import { useSettings } from "@/components/SettingsProvider";
 import { useMenuSound } from "@/lib/sound";
+import { SearchResultsSkeleton } from "@/components/Skeletons";
 
 interface SearchCommandModalProps {
   open: boolean;
@@ -423,7 +424,16 @@ export function SearchCommandModal({
 
             {/* Scrollable results list */}
             <div className="max-h-[58vh] overflow-y-auto p-2">
-              {skillEntries.length > 0 && (
+              {smartLoading && (
+                <div className="pb-1">
+                  <p className="px-3 py-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                    Searching skills
+                  </p>
+                  <SearchResultsSkeleton rows={4} />
+                </div>
+              )}
+
+              {!smartLoading && skillEntries.length > 0 && (
                 <div className="pb-1">
                   <p className="px-3 py-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">
                     {activeSmartMatch

@@ -24,6 +24,7 @@ export async function GET(request: Request) {
   const page = Number(searchParams.get("page") || "1") || 1;
   const perPage = Number(searchParams.get("per_page") || "100") || 100;
   const includeDetail = searchParams.get("detail") !== "0";
+  const query = searchParams.get("q")?.trim() || undefined;
 
   try {
     const result = await runDailySkillsSync({
@@ -31,9 +32,10 @@ export async function GET(request: Request) {
       page,
       perPage,
       includeDetail,
+      query,
     });
     revalidateTag("skills", "max");
-    return NextResponse.json({ ok: true, view, page, ...result });
+    return NextResponse.json({ ok: true, view, page, query: query ?? null, ...result });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Sync failed";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

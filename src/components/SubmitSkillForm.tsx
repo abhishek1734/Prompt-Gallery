@@ -8,6 +8,7 @@ import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import { SUPPORTED_AGENTS, type SupportedAgent } from "@/lib/agents";
 import { AgentIcon } from "@/components/AgentIcon";
 import { useAuth } from "@/components/AuthProvider";
+import { Skeleton } from "@/components/Skeletons";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -147,7 +148,15 @@ export function SubmitSkillForm() {
   }
 
   if (authLoading) {
-    return <p className="text-[14px] text-muted">Loading account…</p>;
+    return (
+      <div className="space-y-4 rounded-[14px] border border-border bg-surface/40 p-6">
+        <Skeleton className="h-6 w-44" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-36 rounded-[10px]" />
+      </div>
+    );
   }
 
   if (!user) {

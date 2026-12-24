@@ -10,7 +10,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Sync skills.sh all-time, trending, and hot pages
+      - name: Sync skills.sh all-time, trending, hot, and creative topic skills
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
@@ -32,4 +32,10 @@ jobs:
                 "$BASE?view=$VIEW&page=$PAGE&per_page=100&detail=1" || true
               echo ""
             done
+          done
+          for TOPIC in "video+editing" "graphic+design" "thumbnail" "image+editing"; do
+            echo "Syncing high-install topic: $TOPIC..."
+            curl -fsS -m 65 -H "Authorization: Bearer $CRON_SECRET" \
+              "$BASE?view=all-time&page=1&per_page=100&detail=1&q=$TOPIC" || true
+            echo ""
           done

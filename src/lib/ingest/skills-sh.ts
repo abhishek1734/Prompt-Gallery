@@ -51,10 +51,14 @@ async function getSkillsShHeaders(): Promise<Record<string, string>> {
 export async function fetchSkillsShList(
   view: "all-time" | "trending" | "hot" = "trending",
   perPage = 50,
-  page = 1
+  page = 1,
+  query?: string
 ): Promise<SkillsShListItem[]> {
   const headers = await getSkillsShHeaders();
-  const url = `${SKILLS_SH_BASE}/api/v1/skills?view=${view}&per_page=${perPage}&page=${page}`;
+  const qParam = query?.trim()
+    ? `&q=${encodeURIComponent(query.trim())}`
+    : "";
+  const url = `${SKILLS_SH_BASE}/api/v1/skills?view=${view}&per_page=${perPage}&page=${page}${qParam}`;
   const res = await fetch(url, { headers, cache: "no-store" });
   if (!res.ok) {
     throw new Error(`skills.sh list failed (${res.status})`);

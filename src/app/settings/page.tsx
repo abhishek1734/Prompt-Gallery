@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SettingsClient } from "@/components/SettingsClient";
+import { PageShell } from "@/components/PageShell";
+import { SettingsSkeleton } from "@/components/Skeletons";
 
 export const metadata: Metadata = {
   title: "Account settings — Skills Gallery",
@@ -12,9 +14,9 @@ export default function SettingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-background text-[15px] text-muted">
-          Loading settings…
-        </div>
+        <PageShell activePage="detail">
+          <SettingsSkeleton />
+        </PageShell>
       }
     >
       <SettingsClient />

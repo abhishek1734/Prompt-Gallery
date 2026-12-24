@@ -84,6 +84,11 @@ const SYNONYM_MAP: Record<string, { categories?: SkillCategory[]; keywords: stri
   mobile: { categories: ["Coding"], keywords: ["mobile", "ios", "android", "swift", "expo", "react native", "flutter"] },
   animation: { categories: ["Design"], keywords: ["animation", "motion", "framer", "transition", "gesture", "spring", "gsap"] },
   accessibility: { categories: ["Design"], keywords: ["accessibility", "a11y", "wcag", "aria", "contrast", "keyboard"] },
+  video: { categories: ["Design"], keywords: ["video", "editing", "remotion", "hyperframes", "ffmpeg", "motion", "youtube", "reel", "shorts"] },
+  graphic: { categories: ["Design"], keywords: ["graphic", "design", "poster", "banner", "brand", "illustration", "thumbnail", "visual", "svg"] },
+  thumbnail: { categories: ["Design", "Marketing"], keywords: ["thumbnail", "youtube", "cover", "banner", "graphic", "poster", "design", "image"] },
+  image: { categories: ["Design"], keywords: ["image", "photo", "editing", "retouch", "graphic", "thumbnail", "generate", "visual", "banner"] },
+  photo: { categories: ["Design"], keywords: ["photo", "image", "editing", "retouch", "color grade", "filter", "crop", "visual"] },
 };
 
 interface SmartIntent {

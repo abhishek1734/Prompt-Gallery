@@ -10,6 +10,7 @@ import { AnimatedToggle } from "@/components/reactbits/AnimatedToggle";
 import { AgentIcon } from "@/components/AgentIcon";
 import { SUPPORTED_AGENTS, type SupportedAgent } from "@/lib/agents";
 import { createClient } from "@/lib/supabase/client";
+import { SettingsSkeleton } from "@/components/Skeletons";
 
 export function SettingsClient() {
   const { user, profile, loading, refreshProfile, signOut } = useAuth();
@@ -188,9 +189,7 @@ export function SettingsClient() {
   if (loading) {
     return (
       <PageShell activePage="detail">
-        <div className="mx-auto max-w-[780px] px-4 py-12 sm:px-6 lg:px-8">
-          <p className="text-[15px] text-muted">Loading settings…</p>
-        </div>
+        <SettingsSkeleton />
       </PageShell>
     );
   }

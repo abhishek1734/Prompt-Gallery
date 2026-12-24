@@ -37,6 +37,7 @@ import {
   getSubcategoriesForCategory,
   matchesSubcategory,
 } from "@/lib/subcategories";
+import { SkillCardSkeletonGrid } from "@/components/Skeletons";
 
 interface GalleryClientProps {
   skills: SkillWithAuthor[];
@@ -1055,14 +1056,18 @@ export function GalleryClient({
                 ))}
               </section>
 
+              {loadingMore && (
+                <div className="pt-3">
+                  <SkillCardSkeletonGrid count={4} />
+                </div>
+              )}
+
               {/* Infinite scroll sentinel */}
               <div
                 ref={sentinelRef}
-                className="flex h-16 items-center justify-center"
+                className="flex h-14 items-center justify-center"
               >
-                {loadingMore ? (
-                  <p className="text-[13px] text-muted">Loading more skills…</p>
-                ) : visibleCount < filteredSkills.length || hasMore ? (
+                {loadingMore ? null : visibleCount < filteredSkills.length || hasMore ? (
                   <p className="text-[12.5px] text-muted">
                     Showing {Math.min(visibleCount, filteredSkills.length)} of{" "}
                     {filteredSkills.length} loaded skills — scroll for more
