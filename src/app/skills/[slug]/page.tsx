@@ -19,11 +19,7 @@ import { SaveSkillButton } from "@/components/SaveSkillButton";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
 import { FadeIn } from "@/components/FadeIn";
 import { AgentIcon } from "@/components/AgentIcon";
-import {
-  COMPATIBILITY_LABELS,
-  SUPPORTED_AGENTS,
-  type CompatibilityStatus,
-} from "@/lib/agents";
+import { SUPPORTED_AGENTS } from "@/lib/agents";
 import {
   buildExcerpt,
   classifyAgentCompatibility,
@@ -54,13 +50,6 @@ export async function generateMetadata({
     },
   };
 }
-
-const STATUS_BADGE_CLASS: Record<CompatibilityStatus, string> = {
-  confirmed: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-  likely: "bg-primary/10 text-primary",
-  needs_changes: "bg-amber-500/12 text-amber-700 dark:text-amber-300",
-  unknown: "bg-surface text-muted",
-};
 
 function formatDateLabel(iso: string | null | undefined): string {
   if (!iso) return "Not specified";
@@ -143,6 +132,9 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           description: skill.description,
           declaredTools: skill.compatible_tools,
         });
+  const confirmedAgents = SUPPORTED_AGENTS.filter(
+    (agent) => compatibilityMap[agent]?.status === "confirmed"
+  );
   const auditStatus = skill.audit_status ?? "unknown";
   const auditDetails = skill.audit_details ?? [];
   const lastUpdatedLabel = formatDateLabel(
@@ -283,49 +275,6 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
 
             {/* Real Install & usage guide extracted verbatim from GitHub README */}
             {installGuide && <InstallGuide guide={installGuide} />}
-
-            {/* Per-agent compatibility matrix */}
-            <section aria-labelledby="compatibility-heading">
-              <h2
-                id="compatibility-heading"
-                className="text-[16px] font-medium text-foreground"
-              >
-                Agent compatibility
-              </h2>
-              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {SUPPORTED_AGENTS.map((agent) => {
-                  const entry = compatibilityMap[agent] ?? {
-                    status: "unknown" as CompatibilityStatus,
-                    reason: "Not enough information.",
-                  };
-                  return (
-                    <div
-                      key={agent}
-                      className="flex items-start justify-between gap-3 rounded-[12px] border border-border bg-background p-3.5"
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-surface text-foreground">
-                          <AgentIcon agent={agent} size={14} />
-                        </span>
-                        <div>
-                          <p className="text-[13.5px] font-medium text-foreground">
-                            {agent}
-                          </p>
-                          <p className="mt-0.5 text-[12.5px] leading-snug text-muted">
-                            {entry.reason}
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${STATUS_BADGE_CLASS[entry.status]}`}
-                      >
-                        {COMPATIBILITY_LABELS[entry.status]}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
 
             {/* Instructions (full SKILL.md only when license allows and real instructions exist) */}
             {(hasCopyableInstructions || !installGuide) && (
@@ -505,6 +454,33 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   </dd>
                 </div>
               </dl>
+
+              {confirmedAgents.length > 0 && (
+                <div className="border-t border-border pt-5">
+                  <p className="text-[12px] font-medium text-muted">
+                    Agent compatibility
+                  </p>
+                  <div className="mt-3 flex items-center justify-between gap-4">
+                    <span className="text-[14px] text-foreground">
+                      Compatible
+                    </span>
+                    <div
+                      className="flex items-center -space-x-1.5"
+                      aria-label={`Confirmed compatible with ${confirmedAgents.join(", ")}`}
+                    >
+                      {confirmedAgents.map((agent) => (
+                        <span
+                          key={agent}
+                          title={`${agent}: ${compatibilityMap[agent]?.reason || "Confirmed"}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-surface text-foreground shadow-xs transition-transform hover:z-10 hover:-translate-y-0.5"
+                        >
+                          <AgentIcon agent={agent} size={16} />
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {skill.tags.length > 0 && (
                 <div className="border-t border-border pt-5">
