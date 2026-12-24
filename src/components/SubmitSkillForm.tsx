@@ -26,6 +26,8 @@ export function SubmitSkillForm() {
   const [selectedAgents, setSelectedAgents] = useState<SupportedAgent[]>([
     "Claude Code",
   ]);
+  const [showOtherAgent, setShowOtherAgent] = useState(false);
+  const [otherAgentsText, setOtherAgentsText] = useState("");
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
 
@@ -99,6 +101,16 @@ export function SubmitSkillForm() {
         .map((t) => t.trim())
         .filter(Boolean);
 
+      const customAgents = showOtherAgent
+        ? otherAgentsText
+            .split(",")
+            .map((a) => a.trim())
+            .filter(Boolean)
+        : [];
+      const compatibleTools = Array.from(
+        new Set([...selectedAgents, ...customAgents])
+      );
+
       const res = await fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -111,7 +123,7 @@ export function SubmitSkillForm() {
           example_output: exampleOutput || undefined,
           source_url: sourceUrl || undefined,
           license,
-          compatible_tools: selectedAgents,
+          compatible_tools: compatibleTools,
           preview_url: uploadedPreviewUrl,
         }),
       });
@@ -318,7 +330,29 @@ export function SubmitSkillForm() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setShowOtherAgent((prev) => !prev)}
+            aria-pressed={showOtherAgent}
+            className={`pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ${
+              showOtherAgent
+                ? "bg-chip-active-bg text-chip-active-fg"
+                : "bg-surface text-foreground/85 hover:bg-surface-hover"
+            }`}
+          >
+            <span>+ Other</span>
+          </button>
         </div>
+        {showOtherAgent && (
+          <input
+            type="text"
+            value={otherAgentsText}
+            onChange={(e) => setOtherAgentsText(e.target.value)}
+            placeholder="e.g. ChatGPT, Perplexity, Aider (comma-separated)"
+            aria-label="Other compatible AI agents"
+            className="mt-2 w-full rounded-[10px] border border-border bg-background px-3.5 py-2 text-[14px] text-foreground placeholder:text-muted focus:outline-2 focus:outline-primary/40"
+          />
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">

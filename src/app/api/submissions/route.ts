@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
-import { SUPPORTED_AGENTS, type SupportedAgent } from "@/lib/agents";
 import {
   classifyAgentCompatibility,
   isPermissiveLicense,
@@ -79,10 +78,14 @@ export async function POST(request: Request) {
     : [];
 
   const declaredTools = Array.isArray(body.compatible_tools)
-    ? body.compatible_tools.filter((t): t is SupportedAgent =>
-        typeof t === "string" &&
-        SUPPORTED_AGENTS.includes(t as SupportedAgent)
-      )
+    ? Array.from(
+        new Set(
+          body.compatible_tools
+            .filter((t): t is string => typeof t === "string")
+            .map((t) => t.trim().slice(0, 40))
+            .filter(Boolean)
+        )
+      ).slice(0, 10)
     : [];
 
   if (title.length < 3 || title.length > 100) {

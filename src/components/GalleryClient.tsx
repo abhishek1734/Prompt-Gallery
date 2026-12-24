@@ -154,6 +154,7 @@ export function GalleryClient({
 
   const [items, setItems] = useState<SkillWithAuthor[]>(initialSkills);
   const [hasMore, setHasMore] = useState(initialSkills.length >= PAGE_SIZE);
+  const [visibleCount, setVisibleCount] = useState(24);
   const [loadingMore, setLoadingMore] = useState(false);
 
   const [notice, setNotice] = useState<string | null>(null);
@@ -294,25 +295,29 @@ export function GalleryClient({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Observe bottom sentinel to auto-load more skills from /api/skills when scrolling
+  // Observe bottom sentinel to auto-load more skills seamlessly when scrolling
   useEffect(() => {
     const node = sentinelRef.current;
-    if (!node || !hasMore) return;
+    if (!node) return;
 
     const currentOffset = items.length;
     const currentCategory = category;
     const currentSubTag = subTag;
     const currentQuery = query.trim();
 
-    async function loadNextPage() {
-      if (loadingRef.current) return;
+    async function loadNextBatch() {
+      setVisibleCount((prev) => prev + 24);
+
+      if (!hasMore || loadingRef.current) return;
+      if (visibleCount + 24 < currentOffset) return;
+
       loadingRef.current = true;
       setLoadingMore(true);
 
       try {
         const params = new URLSearchParams({
           offset: String(currentOffset),
-          limit: String(PAGE_SIZE),
+          limit: "40",
         });
         if (currentCategory !== "All") params.set("category", currentCategory);
         if (currentCategory !== "All" && currentSubTag !== "All") {
@@ -348,15 +353,15 @@ export function GalleryClient({
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          void loadNextPage();
+          void loadNextBatch();
         }
       },
-      { rootMargin: "320px 0px" }
+      { rootMargin: "600px 0px" }
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, items.length, category, subTag, query]);
+  }, [hasMore, items.length, visibleCount, category, subTag, query]);
 
   // Derive sub-category pills from tags of skills in the active category
   const subCategoryPills: string[] = [];
@@ -402,10 +407,16 @@ export function GalleryClient({
             });
 
       if (selectedAgents.length > 0) {
+        const toolsLower = skill.compatible_tools.map((t) => t.toLowerCase());
         const matchesSelected = selectedAgents.some((agent) => {
           const st = compat[agent]?.status;
           if (compatFilter !== "all") return st === compatFilter;
-          return st === "confirmed" || st === "likely";
+          if (st === "confirmed" || st === "likely") return true;
+          return (
+            toolsLower.includes(agent.toLowerCase()) ||
+            toolsLower.includes("all ai agents") ||
+            toolsLower.includes("all")
+          );
         });
         if (!matchesSelected) return false;
       } else if (compatFilter !== "all") {
@@ -947,7 +958,7 @@ export function GalleryClient({
                 aria-label="Skills gallery"
                 className="columns-1 gap-3 sm:columns-2 lg:columns-3 2xl:columns-4"
               >
-                {filteredSkills.map((skill, index) => (
+                {filteredSkills.slice(0, visibleCount).map((skill, index) => (
                   <SkillCard
                     key={skill.id}
                     skill={skill}
@@ -962,8 +973,17 @@ export function GalleryClient({
                 ref={sentinelRef}
                 className="flex h-16 items-center justify-center"
               >
-                {loadingMore && (
+                {loadingMore ? (
                   <p className="text-[13px] text-muted">Loading more skills…</p>
+                ) : visibleCount < filteredSkills.length || hasMore ? (
+                  <p className="text-[12.5px] text-muted">
+                    Showing {Math.min(visibleCount, filteredSkills.length)} of{" "}
+                    {filteredSkills.length} loaded skills — scroll for more
+                  </p>
+                ) : (
+                  <p className="text-[12.5px] text-muted">
+                    All {filteredSkills.length} skills loaded
+                  </p>
                 )}
               </div>
             </>
