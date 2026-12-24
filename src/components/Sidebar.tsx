@@ -24,6 +24,7 @@ import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSettings } from "@/components/SettingsProvider";
 import { AnimatedToggle } from "@/components/reactbits/AnimatedToggle";
+import { useMenuSound } from "@/lib/sound";
 
 const CATEGORY_ICONS: Record<SkillCategory, LucideIcon> = {
   Writing: PenLine,
@@ -62,8 +63,10 @@ function LogoMark() {
 
 function SettingsMenu() {
   const [open, setOpen] = useState(false);
-  const { showCardLabels, toggleCardLabels } = useSettings();
+  const { showCardLabels, toggleCardLabels, soundEnabled, toggleSound } =
+    useSettings();
   const ref = useRef<HTMLDivElement | null>(null);
+  useMenuSound(open);
 
   useEffect(() => {
     if (!open) return;
@@ -122,6 +125,19 @@ function SettingsMenu() {
                 checked={showCardLabels}
                 onChange={toggleCardLabels}
                 label="Show text below cards"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-[12px] px-2 py-2 hover:bg-surface-hover/70">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-foreground">
+                  Sound effects
+                </p>
+                <p className="text-[12px] text-muted">Click &amp; menu audio</p>
+              </div>
+              <AnimatedToggle
+                checked={soundEnabled}
+                onChange={toggleSound}
+                label="Enable sound effects"
               />
             </div>
             <div className="mt-1 border-t border-border pt-1">

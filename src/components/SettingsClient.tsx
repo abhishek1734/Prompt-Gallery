@@ -13,7 +13,8 @@ import { createClient } from "@/lib/supabase/client";
 
 export function SettingsClient() {
   const { user, profile, loading, refreshProfile, signOut } = useAuth();
-  const { showCardLabels, toggleCardLabels } = useSettings();
+  const { showCardLabels, toggleCardLabels, soundEnabled, toggleSound } =
+    useSettings();
 
   const [displayName, setDisplayName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
@@ -423,6 +424,22 @@ export function SettingsClient() {
                 checked={showCardLabels}
                 onChange={toggleCardLabels}
                 label="Show card details"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-[14px] font-medium text-foreground">
+                  Sound effects
+                </p>
+                <p className="text-[13px] text-muted">
+                  Play subtle tactile sounds on clicks and menus.
+                </p>
+              </div>
+              <AnimatedToggle
+                checked={soundEnabled}
+                onChange={toggleSound}
+                label="Enable sound effects"
               />
             </div>
 

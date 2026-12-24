@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useMenuSound } from "@/lib/sound";
 
 export interface MenuModalItem {
   id: string;
@@ -32,6 +33,7 @@ export function MenuModal({
   className = "",
 }: MenuModalProps) {
   const ref = useRef<HTMLDivElement | null>(null);
+  useMenuSound(open);
 
   useEffect(() => {
     if (!open) return;

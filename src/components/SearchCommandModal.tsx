@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { SkillWithAuthor } from "@/lib/skills";
 import { useSettings } from "@/components/SettingsProvider";
+import { useMenuSound } from "@/lib/sound";
 
 interface SearchCommandModalProps {
   open: boolean;
@@ -47,6 +48,7 @@ export function SearchCommandModal({
   const [search, setSearch] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  useMenuSound(open);
 
   useEffect(() => {
     if (!open) return;

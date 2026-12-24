@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useMenuSound } from "@/lib/sound";
 
 interface AuthDialogProps {
   open: boolean;
@@ -57,6 +58,7 @@ export function AuthDialog({ open, nextPath, onClose }: AuthDialogProps) {
     "google" | "github" | null
   >(null);
   const [error, setError] = useState<string | null>(null);
+  useMenuSound(open);
 
   useEffect(() => {
     if (!open) return;
