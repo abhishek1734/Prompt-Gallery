@@ -50,9 +50,10 @@ const PAGE_SIZE = 12;
 
 function parseCategory(value: string | null): SkillCategory | "All" {
   if (!value) return "All";
-  return SKILL_CATEGORIES.includes(value as SkillCategory)
-    ? (value as SkillCategory)
-    : "All";
+  const lower = value.trim().toLowerCase();
+  return (
+    SKILL_CATEGORIES.find((cat) => cat.toLowerCase() === lower) ?? "All"
+  );
 }
 
 function parseSort(value: string | null): FeedSort {
@@ -64,7 +65,7 @@ function parseSort(value: string | null): FeedSort {
   ) {
     return value;
   }
-  return "newest";
+  return "trending";
 }
 
 function parsePeriod(value: string | null): TrendingPeriod {
@@ -211,14 +212,13 @@ export function GalleryClient({
 
     const params = new URLSearchParams();
     if (nextCat !== "All") {
-      params.set("category", nextCat);
-      if (nextTag !== "All") params.set("tag", nextTag);
+      params.set("category", nextCat.toLowerCase());
+      if (nextTag !== "All") params.set("tag", nextTag.toLowerCase());
     }
-    if (nextSort !== "newest") {
+    if (nextSort !== "trending") {
       params.set("sort", nextSort);
-      if (nextSort === "trending") {
-        params.set("period", nextPeriod);
-      }
+    } else if (nextPeriod !== "week") {
+      params.set("period", nextPeriod);
     }
 
     if (nextAgents.length === 1) {
@@ -250,7 +250,7 @@ export function GalleryClient({
     updateUrl({
       nextSort:
         sort === nextSort && nextSort === "trending" ? "newest" : nextSort,
-      nextPeriod: period,
+      nextPeriod: nextSort === "trending" ? period : "week",
     });
   }
 
@@ -273,7 +273,8 @@ export function GalleryClient({
       nextCategory: "All",
       nextQuery: "",
       nextTag: "All",
-      nextSort: "newest",
+      nextSort: "trending",
+      nextPeriod: "week",
       nextAgents: [],
       nextCompat: "all",
       nextLicense: "all",
@@ -666,7 +667,10 @@ export function GalleryClient({
                 aria-expanded={filtersOpen}
                 aria-label="Toggle filters and sort"
                 className={`btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                  filtersOpen || activeFilterCount > 0 || sort !== "newest"
+                  filtersOpen ||
+                  activeFilterCount > 0 ||
+                  sort !== "trending" ||
+                  period !== "week"
                     ? "border-primary/40 text-primary"
                     : ""
                 }`}
@@ -908,7 +912,9 @@ export function GalleryClient({
                 </select>
               </label>
 
-              {(activeFilterCount > 0 || sort !== "newest") && (
+              {(activeFilterCount > 0 ||
+                sort !== "trending" ||
+                period !== "week") && (
                 <button
                   type="button"
                   onClick={clearFilters}
@@ -942,7 +948,8 @@ export function GalleryClient({
               </p>
               {(activeFilterCount > 0 ||
                 query.trim() !== "" ||
-                sort !== "newest") && (
+                sort !== "trending" ||
+                period !== "week") && (
                 <button
                   type="button"
                   onClick={clearFilters}

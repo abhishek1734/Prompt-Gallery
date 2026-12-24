@@ -27,7 +27,11 @@ export function PageShell({
   }
 
   function handleSelectCategory(category: SkillCategory | "All") {
-    router.push(category === "All" ? "/" : `/?category=${encodeURIComponent(category)}`);
+    router.push(
+      category === "All"
+        ? "/"
+        : `/?category=${encodeURIComponent(category.toLowerCase())}`
+    );
   }
 
   return (

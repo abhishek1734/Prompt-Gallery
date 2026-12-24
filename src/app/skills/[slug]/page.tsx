@@ -320,7 +320,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
-                    href={`/?category=${encodeURIComponent(skill.category)}`}
+                    href={`/?category=${encodeURIComponent(skill.category.toLowerCase())}`}
                     className="pressable rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-muted hover:bg-surface-hover hover:text-foreground"
                   >
                     {skill.category}
@@ -489,7 +489,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                     {skill.tags.map((tag) => (
                       <Link
                         key={tag}
-                        href={`/?category=${encodeURIComponent(skill.category)}&tag=${encodeURIComponent(tag)}`}
+                        href={`/?category=${encodeURIComponent(skill.category.toLowerCase())}&tag=${encodeURIComponent(tag.toLowerCase())}`}
                         className="pressable rounded-full bg-surface px-2.5 py-1 text-[12px] font-medium text-muted hover:bg-surface-hover hover:text-foreground"
                       >
                         {tag}
