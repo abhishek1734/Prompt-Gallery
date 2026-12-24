@@ -21,7 +21,7 @@ import { useAuth } from "@/components/AuthProvider";
 
 interface SidebarProps {
   activeCategory: SkillCategory | "All";
-  activePage?: "gallery" | "about" | "detail" | "library";
+  activePage?: "gallery" | "about" | "detail" | "library" | "submit" | "admin";
   onSelectCategory: (category: SkillCategory | "All") => void;
   onNotice?: (message: string) => void;
 }
@@ -214,16 +214,19 @@ function NavContent({
               <Bookmark size={16} strokeWidth={1.75} aria-hidden="true" />
               <span>Library</span>
             </Link>
-            <button
-              type="button"
-              onClick={() =>
-                handleProtectedNav("Skill submissions open in Phase 7.", "/")
-              }
-              className="pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] text-muted hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            <Link
+              href="/submit"
+              onClick={() => onCloseMobile?.()}
+              aria-current={activePage === "submit" ? "page" : undefined}
+              className={`pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                activePage === "submit"
+                  ? "bg-surface font-medium text-primary"
+                  : "text-muted hover:bg-surface/80 hover:text-foreground"
+              }`}
             >
               <FilePlus2 size={16} strokeWidth={1.75} aria-hidden="true" />
               <span>Submit a skill</span>
-            </button>
+            </Link>
             <Link
               href="/about"
               onClick={() => onCloseMobile?.()}
@@ -312,7 +315,7 @@ export function Sidebar({
   return (
     <>
       {/* Desktop fixed left sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-[224px] lg:flex-col lg:border-r lg:border-border lg:bg-background xl:left-[112px]">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-[224px] lg:flex-col lg:border-r lg:border-border lg:bg-background xl:left-[64px] xl:border-l xl:border-l-border">
         <NavContent
           activeCategory={activeCategory}
           activePage={activePage}

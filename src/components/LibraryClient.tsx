@@ -21,6 +21,7 @@ export function LibraryClient() {
   const [tab, setTab] = useState<LibraryTab>("saved");
   const [savedSkills, setSavedSkills] = useState<SkillWithAuthor[]>([]);
   const [likedSkills, setLikedSkills] = useState<SkillWithAuthor[]>([]);
+  const [mySubmissions, setMySubmissions] = useState<Skill[]>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export function LibraryClient() {
       setLoadError(null);
 
       try {
-        const [savesRes, likesRes] = await Promise.all([
+        const [savesRes, likesRes, subsRes] = await Promise.all([
           supabase
             .from("saves")
             .select("skill_id, created_at")
@@ -58,10 +59,18 @@ export function LibraryClient() {
             .select("skill_id, created_at")
             .eq("user_id", userId)
             .order("created_at", { ascending: false }),
+          supabase
+            .from("skills")
+            .select("*")
+            .eq("author_id", userId)
+            .order("created_at", { ascending: false }),
         ]);
 
         if (savesRes.error) throw savesRes.error;
         if (likesRes.error) throw likesRes.error;
+        if (!subsRes.error && active) {
+          setMySubmissions((subsRes.data ?? []) as Skill[]);
+        }
 
         const saveOrder = ((savesRes.data ?? []) as Array<{ skill_id: string }>).map(
           (r) => r.skill_id
@@ -223,6 +232,9 @@ export function LibraryClient() {
               >
                 <FilePlus2 size={14} strokeWidth={1.75} aria-hidden="true" />
                 <span>My submissions</span>
+                <span className="tabular-nums opacity-80">
+                  {mySubmissions.length}
+                </span>
               </button>
             </div>
           )}
@@ -249,15 +261,78 @@ export function LibraryClient() {
               </button>
             </div>
           ) : tab === "submissions" ? (
-            <div className="rounded-[12px] bg-surface px-6 py-14 text-center">
-              <p className="text-[15px] font-medium text-foreground">
-                Skill submissions open in Phase 7
-              </p>
-              <p className="mt-1.5 text-[14px] text-muted">
-                Once live, your pending, approved, and rejected submissions will
-                appear here.
-              </p>
-            </div>
+            mySubmissions.length === 0 ? (
+              <div className="rounded-[12px] bg-surface px-6 py-14 text-center">
+                <p className="text-[15px] font-medium text-foreground">
+                  No submissions yet
+                </p>
+                <p className="mt-1.5 text-[14px] text-muted">
+                  Share a reusable AI skill and track its review status here.
+                </p>
+                <Link
+                  href="/submit"
+                  className="btn-primary mt-5 inline-flex items-center px-4 py-2 text-[13.5px]"
+                >
+                  Submit a skill
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex justify-end">
+                  <Link
+                    href="/submit"
+                    className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[13px]"
+                  >
+                    <FilePlus2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Submit another</span>
+                  </Link>
+                </div>
+                <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-background">
+                  {mySubmissions.map((item) => {
+                    const badgeClass =
+                      item.status === "approved"
+                        ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                        : item.status === "rejected"
+                          ? "bg-red-500/12 text-red-700 dark:text-red-300"
+                          : "bg-amber-500/12 text-amber-700 dark:text-amber-300";
+                    return (
+                      <li
+                        key={item.id}
+                        className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {item.status === "approved" ? (
+                              <Link
+                                href={`/skills/${item.slug}`}
+                                className="truncate text-[14.5px] font-medium text-foreground hover:text-primary"
+                              >
+                                {item.title}
+                              </Link>
+                            ) : (
+                              <span className="truncate text-[14.5px] font-medium text-foreground">
+                                {item.title}
+                              </span>
+                            )}
+                            <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
+                              {item.category}
+                            </span>
+                          </div>
+                          <p className="mt-1 line-clamp-1 text-[13px] text-muted">
+                            {item.description}
+                          </p>
+                        </div>
+                        <span
+                          className={`inline-flex shrink-0 items-center self-start rounded-full px-2.5 py-0.5 text-[12px] font-medium capitalize sm:self-center ${badgeClass}`}
+                        >
+                          {item.status}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )
           ) : loadError ? (
             <div className="rounded-[12px] bg-surface px-6 py-12 text-center">
               <p className="text-[15px] font-medium text-foreground">

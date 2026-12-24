@@ -7,7 +7,7 @@ import type { SkillCategory } from "@/types/database";
 
 interface PageShellProps {
   activeCategory?: SkillCategory | "All";
-  activePage?: "gallery" | "about" | "detail" | "library";
+  activePage?: "gallery" | "about" | "detail" | "library" | "submit" | "admin";
   children: React.ReactNode;
 }
 
@@ -31,7 +31,7 @@ export function PageShell({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground xl:px-[112px]">
+    <div className="min-h-screen bg-background text-foreground xl:px-[64px]">
       <Sidebar
         activeCategory={activeCategory}
         activePage={activePage}
@@ -39,7 +39,9 @@ export function PageShell({
         onNotice={showNotice}
       />
 
-      <main className="lg:pl-[224px]">{children}</main>
+      <main className="min-h-screen lg:pl-[224px] xl:border-r xl:border-border">
+        {children}
+      </main>
 
       {notice && (
         <div
