@@ -25,7 +25,11 @@ import {
   classifyAgentCompatibility,
   isPermissiveLicense,
 } from "@/lib/ingest/compatibility";
-import { getGitHubInstallGuide } from "@/lib/github-guide";
+import {
+  formatWebsiteLabel,
+  getGitHubInstallGuide,
+  getGitHubRepoWebsite,
+} from "@/lib/github-guide";
 import { InstallGuide } from "@/components/InstallGuide";
 import { DetailCoverMedia } from "@/components/DetailCoverMedia";
 
@@ -146,13 +150,16 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
     skill.source_repo ||
     skill.source_url?.match(/github\.com\/([^/?#]+\/[^/?#]+)/i)?.[1] ||
     null;
-  const installGuide = repoForGuide
-    ? await getGitHubInstallGuide(repoForGuide, {
-        skillId: skill.id,
-        cachedGuide: skill.generated_guide,
-        cachedSourceUrl: skill.generated_guide_source_url,
-      })
-    : null;
+  const [installGuide, websiteUrl] = repoForGuide
+    ? await Promise.all([
+        getGitHubInstallGuide(repoForGuide, {
+          skillId: skill.id,
+          cachedGuide: skill.generated_guide,
+          cachedSourceUrl: skill.generated_guide_source_url,
+        }),
+        getGitHubRepoWebsite(repoForGuide),
+      ])
+    : [null, null];
 
   const detailCoverUrl = skill.preview_url || installGuide?.coverImageUrl || null;
 
@@ -459,6 +466,32 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                     )}
                   </dd>
                 </div>
+
+                {websiteUrl && (
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-[12px] font-medium text-muted">
+                      Website
+                    </dt>
+                    <dd className="min-w-0 text-right">
+                      <a
+                        href={websiteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex max-w-full items-center gap-1 text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+                      >
+                        <span className="truncate">
+                          {formatWebsiteLabel(websiteUrl)}
+                        </span>
+                        <ArrowUpRight
+                          size={14}
+                          strokeWidth={1.75}
+                          className="shrink-0"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               {confirmedAgents.length > 0 && (

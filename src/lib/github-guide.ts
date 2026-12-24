@@ -13,6 +13,7 @@ export interface GitHubInstallGuide {
   sections: GitHubGuideSection[];
   source?: "verbatim" | "ai_summary";
   coverImageUrl?: string | null;
+  websiteUrl?: string | null;
 }
 
 export interface CachedGuideOptions {
@@ -27,6 +28,124 @@ const RELEVANT_HEADING_RE =
 function isSafeRepo(repo: string | null | undefined): repo is string {
   if (!repo) return false;
   return /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(repo.trim());
+}
+
+const NON_WEBSITE_HOSTS_RE =
+  /^(?:www\.)?(?:github\.com|gist\.github\.com|raw\.githubusercontent\.com|skills\.sh|localhost|127\.0\.0\.1|twitter\.com|x\.com|discord\.gg|discord\.com|youtube\.com|youtu\.be|linkedin\.com|reddit\.com|npmjs\.com|pypi\.org|img\.shields\.io|shields\.io|buymeacoffee\.com|ko-fi\.com|opencollective\.com|patreon\.com)$/i;
+
+export function normalizeSkillWebsiteUrl(
+  raw: string | null | undefined
+): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim().replace(/[),.;]+$/, "");
+  if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("mailto:")) {
+    return null;
+  }
+
+  const candidate = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/.*)?$/i.test(trimmed)
+      ? `https://${trimmed}`
+      : null;
+  if (!candidate) return null;
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    if (NON_WEBSITE_HOSTS_RE.test(parsed.hostname)) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function formatWebsiteLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname.replace(/^www\./i, "");
+  } catch {
+    return url.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/\/.*$/, "");
+  }
+}
+
+function extractWebsiteFromReadme(markdown: string): string | null {
+  const head = markdown.replace(/\r\n/g, "\n").slice(0, 3500);
+
+  // Explicit markdown links labeled Website / Homepage / Docs / Live site
+  const labeledLinkMatch = head.match(
+    /\[(?:website|homepage|official\s+site|live\s+site|visit\s+site|docs|documentation)\]\((https?:\/\/[^)\s]+)\)/i
+  );
+  if (labeledLinkMatch?.[1]) {
+    const url = normalizeSkillWebsiteUrl(labeledLinkMatch[1]);
+    if (url) return url;
+  }
+
+  // Explicit key-value lines like "**Website:** https://example.com"
+  const kvMatch = head.match(
+    /(?:^|\n)\s*[-*]?\s*\*{0,2}(?:website|homepage|site|docs)\*{0,2}\s*:\s*\*{0,2}\s*(https?:\/\/\S+)/i
+  );
+  if (kvMatch?.[1]) {
+    const url = normalizeSkillWebsiteUrl(kvMatch[1]);
+    if (url) return url;
+  }
+
+  return null;
+}
+
+/**
+ * Fetches a GitHub repository's official homepage website URL (cached hourly).
+ */
+export async function getGitHubRepoWebsite(
+  sourceRepo: string | null | undefined
+): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+
+  if (!isSafeRepo(sourceRepo)) return null;
+  const repo = sourceRepo.trim();
+
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "SkillsGallery/1.0",
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}`, {
+      headers,
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { homepage?: string | null };
+      const normalized = normalizeSkillWebsiteUrl(data.homepage);
+      if (normalized) return normalized;
+    }
+  } catch {
+    // Fall through to README check below
+  }
+
+  // Fallback: inspect top of README for an explicit Website/Homepage/Docs link
+  for (const branch of ["main", "master"]) {
+    try {
+      const res = await fetch(
+        `https://raw.githubusercontent.com/${repo}/${branch}/README.md`,
+        { headers: { "User-Agent": "SkillsGallery/1.0" } }
+      );
+      if (res.ok) {
+        const text = await res.text();
+        return extractWebsiteFromReadme(text);
+      }
+    } catch {
+      // Try next branch
+    }
+  }
+
+  return null;
 }
 
 const BADGE_OR_ICON_RE =
