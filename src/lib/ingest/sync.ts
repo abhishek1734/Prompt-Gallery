@@ -11,6 +11,7 @@ import {
   fetchSkillsShAudit,
   fetchSkillsShDetail,
   fetchSkillsShList,
+  type SkillsShListItem,
 } from "@/lib/ingest/skills-sh";
 import { fetchSkillsMpSupplement } from "@/lib/ingest/skillsmp";
 import type { AuditDetail, AuditStatus } from "@/types/database";
@@ -129,11 +130,48 @@ async function fetchGitHubRepoMeta(repo: string): Promise<{
   }
 }
 
-export async function runDailySkillsSync(): Promise<{
+export interface SyncOptions {
+  view?: "all-time" | "trending" | "hot" | "all";
+  page?: number;
+  perPage?: number;
+  includeSkillsMp?: boolean;
+  includeDetail?: boolean;
+}
+
+function normalizeTitle(title: string): string {
+  const clean = title.trim();
+  if (clean.length >= 3) return clean.slice(0, 100);
+  if (clean.length === 0) return "AI Skill";
+  return `${clean.toUpperCase()} skill`;
+}
+
+async function runInBatches<T, R>(
+  items: T[],
+  batchSize: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let i = 0; i < items.length; i += batchSize) {
+    const chunk = items.slice(i, i + batchSize);
+    const settled = await Promise.all(chunk.map(fn));
+    results.push(...settled);
+  }
+  return results;
+}
+
+export async function runDailySkillsSync(options: SyncOptions = {}): Promise<{
   synced: number;
   mergedDuplicates: number;
+  fetchedCount: number;
+  hasMore: boolean;
   errors: string[];
 }> {
+  const view = options.view ?? "all";
+  const page = Math.max(1, options.page ?? 1);
+  const perPage = Math.min(500, Math.max(10, options.perPage ?? 100));
+  const includeSkillsMp = options.includeSkillsMp ?? view === "all";
+  const includeDetail = options.includeDetail ?? true;
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceKey) {
@@ -149,55 +187,84 @@ export async function runDailySkillsSync(): Promise<{
   const errors: string[] = [];
   const candidatesByKey = new Map<string, NormalizedSkillCandidate>();
   let mergedDuplicates = 0;
+  let fetchedCount = 0;
+  let hasMore = false;
 
   // 1. Primary source: skills.sh
   try {
-    const [trending, hot] = await Promise.all([
-      fetchSkillsShList("trending", 30, 1).catch(() => []),
-      fetchSkillsShList("hot", 20, 1).catch(() => []),
-    ]);
-    const combined = [...trending, ...hot].filter((item) => !item.isDuplicate);
+    const lists =
+      view === "all"
+        ? await Promise.all([
+            fetchSkillsShList("all-time", perPage, page).catch(() => []),
+            fetchSkillsShList("trending", Math.min(perPage, 100), page).catch(
+              () => []
+            ),
+            fetchSkillsShList("hot", Math.min(perPage, 50), page).catch(() => []),
+          ])
+        : [await fetchSkillsShList(view, perPage, page).catch(() => [])];
 
-    for (const item of combined.slice(0, 40)) {
+    fetchedCount = lists.reduce((acc, list) => acc + list.length, 0);
+    hasMore = lists.some((list) => list.length >= perPage);
+
+    const uniqueItems: SkillsShListItem[] = [];
+    const seenKeys = new Set<string>();
+    for (const item of lists.flat()) {
+      if (item.isDuplicate) continue;
       const repo = normalizeRepo(item.source);
       const skillPath = normalizeSkillPath(item.skillId, item.name);
       const dedupeKey = `${repo}::${skillPath}`;
-
-      if (candidatesByKey.has(dedupeKey)) {
+      if (seenKeys.has(dedupeKey)) {
         mergedDuplicates += 1;
         continue;
       }
+      seenKeys.add(dedupeKey);
+      uniqueItems.push(item);
+    }
 
-      const [detail, audit] = await Promise.all([
-        fetchSkillsShDetail(item.source, item.skillId),
-        fetchSkillsShAudit(item.source, item.skillId),
-      ]);
+    const enriched = await runInBatches(uniqueItems, 8, async (item) => {
+      const repo = normalizeRepo(item.source);
+      const skillPath = normalizeSkillPath(item.skillId, item.name);
+      const [detail, audit] = includeDetail
+        ? await Promise.all([
+            fetchSkillsShDetail(item.source, item.skillId),
+            fetchSkillsShAudit(item.source, item.skillId),
+          ])
+        : [null, { overall: "unknown" as AuditStatus, details: [] as AuditDetail[] }];
 
       const owner = repo.split("/")[0] || "community";
-      candidatesByKey.set(dedupeKey, {
-        externalId: `${repo}/${skillPath}`,
-        sourceRepo: repo,
-        skillPath,
-        title: detail?.name ?? item.name,
-        description: detail?.description ?? item.description ?? "",
-        authorName: owner,
-        authorAvatarUrl: `https://github.com/${owner}.png?size=64`,
-        sourceUrl: `https://github.com/${repo}`,
-        license: detail?.license ?? null,
-        stars: detail?.stars ?? 0,
-        installs: item.installs ?? detail?.installs ?? 0,
-        repoUpdatedAt: detail?.updatedAt ?? null,
-        rawMarkdown: detail?.rawMarkdown ?? null,
-        repoFiles: detail?.repoFiles ?? [],
-        tags: detail?.tags ?? [],
-        auditStatus: audit.overall,
-        auditDetails: audit.details,
-        catalogSource: "skills.sh",
-      });
+      return {
+        dedupeKey: `${repo}::${skillPath}`,
+        candidate: {
+          externalId: `${repo}/${skillPath}`,
+          sourceRepo: repo,
+          skillPath,
+          title: normalizeTitle(detail?.name ?? item.name),
+          description: detail?.description ?? item.description ?? "",
+          authorName: owner,
+          authorAvatarUrl: `https://github.com/${owner}.png?size=64`,
+          sourceUrl: `https://github.com/${repo}`,
+          license: detail?.license ?? null,
+          stars: detail?.stars ?? 0,
+          installs: item.installs ?? detail?.installs ?? 0,
+          repoUpdatedAt: detail?.updatedAt ?? null,
+          rawMarkdown: detail?.rawMarkdown ?? null,
+          repoFiles: detail?.repoFiles ?? [],
+          tags: detail?.tags ?? [],
+          auditStatus: audit.overall,
+          auditDetails: audit.details,
+          catalogSource: "skills.sh" as const,
+        },
+      };
+    });
+
+    for (const { dedupeKey, candidate } of enriched) {
+      candidatesByKey.set(dedupeKey, candidate);
     }
   } catch (err) {
     errors.push(err instanceof Error ? err.message : "skills.sh sync failed");
   }
+
+  if (includeSkillsMp) {
 
   // 2. Supplemental source: SkillsMP
   try {
@@ -251,21 +318,26 @@ export async function runDailySkillsSync(): Promise<{
     errors.push(err instanceof Error ? err.message : "SkillsMP sync failed");
   }
 
+  }
+
   // 3. Enrich and upsert into Supabase
   const nowIso = new Date().toISOString();
   const repoMetaCache = new Map<
     string,
     Awaited<ReturnType<typeof fetchGitHubRepoMeta>>
   >();
-  let synced = 0;
 
-  for (const candidate of candidatesByKey.values()) {
-    let ghMeta = repoMetaCache.get(candidate.sourceRepo);
-    if (!ghMeta) {
-      ghMeta = await fetchGitHubRepoMeta(candidate.sourceRepo);
-      repoMetaCache.set(candidate.sourceRepo, ghMeta);
-    }
+  // Pre-fetch unique GitHub repos in parallel batches to stay fast inside Vercel timeout
+  const uniqueRepos = Array.from(
+    new Set(Array.from(candidatesByKey.values()).map((c) => c.sourceRepo))
+  );
+  await runInBatches(uniqueRepos, 8, async (repo) => {
+    const meta = await fetchGitHubRepoMeta(repo);
+    repoMetaCache.set(repo, meta);
+  });
 
+  const rowsToUpsert = Array.from(candidatesByKey.values()).map((candidate) => {
+    const ghMeta = repoMetaCache.get(candidate.sourceRepo) ?? {};
     const license = candidate.license ?? ghMeta.license ?? null;
     const stars = Math.max(candidate.stars, ghMeta.stars ?? 0);
     const repoUpdatedAt = candidate.repoUpdatedAt ?? ghMeta.updatedAt ?? null;
@@ -304,11 +376,11 @@ export async function runDailySkillsSync(): Promise<{
         : `${buildExcerpt(candidate.rawMarkdown)}\n\n[Excerpt shown — view the original repository for full instructions and license terms: ${candidate.sourceUrl}]`
       : curated.summary;
 
-    const row = {
+    return {
       external_id: candidate.externalId,
       source_repo: candidate.sourceRepo,
       skill_path: candidate.skillPath,
-      title: candidate.title,
+      title: normalizeTitle(candidate.title),
       slug: toSlug(candidate.sourceRepo, candidate.skillPath),
       description: curated.summary,
       summary: curated.summary,
@@ -338,17 +410,20 @@ export async function runDailySkillsSync(): Promise<{
       status: "approved" as const,
       is_sample: false,
     };
+  });
 
+  let synced = 0;
+  for (let i = 0; i < rowsToUpsert.length; i += 50) {
+    const batch = rowsToUpsert.slice(i, i + 50);
     const { error } = await supabase
       .from("skills")
-      .upsert(row, { onConflict: "external_id" });
-
+      .upsert(batch, { onConflict: "external_id" });
     if (error) {
-      errors.push(`${candidate.externalId}: ${error.message}`);
+      errors.push(`batch ${i}: ${error.message}`);
     } else {
-      synced += 1;
+      synced += batch.length;
     }
   }
 
-  return { synced, mergedDuplicates, errors };
+  return { synced, mergedDuplicates, fetchedCount, hasMore, errors };
 }
