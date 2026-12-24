@@ -304,6 +304,48 @@ html.theme-transitioning *::after {
   scrollbar-width: none;
 }
 
+/* Smooth infinite vertical marquee with soft top/bottom fade for auth page */
+@keyframes auth-scroll-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.auth-marquee-mask {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 1) 18%,
+    rgba(0, 0, 0, 1) 82%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 1) 18%,
+    rgba(0, 0, 0, 1) 82%,
+    transparent 100%
+  );
+}
+
+.auth-marquee-track {
+  animation: auth-scroll-up 34s linear infinite;
+  will-change: transform;
+}
+
+.auth-marquee-track-slow {
+  animation: auth-scroll-up 44s linear infinite;
+  will-change: transform;
+}
+
+.auth-marquee-mask:hover .auth-marquee-track,
+.auth-marquee-mask:hover .auth-marquee-track-slow {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pressable,
   .btn-primary,
@@ -313,5 +355,9 @@ html.theme-transitioning *::after {
   .skill-preview {
     transition-duration: 0.01ms !important;
     transform: none !important;
+  }
+  .auth-marquee-track,
+  .auth-marquee-track-slow {
+    animation: none !important;
   }
 }

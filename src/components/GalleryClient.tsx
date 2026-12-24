@@ -181,8 +181,7 @@ export function GalleryClient({
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  const { user, profile, loading: authLoading, openAuthDialog, signOut } =
-    useAuth();
+  const { user, profile, loading: authLoading, signOut } = useAuth();
 
   function showNotice(message: string) {
     setNotice(message);
@@ -788,6 +787,18 @@ export function GalleryClient({
                             ]
                           : []),
                         {
+                          id: "settings",
+                          label: "Account settings",
+                          icon: (
+                            <SlidersHorizontal
+                              size={16}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                          ),
+                          onSelect: () => router.push("/settings"),
+                        },
+                        {
                           id: "sign-out",
                           label: "Sign out",
                           icon: (
@@ -811,7 +822,7 @@ export function GalleryClient({
               ) : (
                 <button
                   type="button"
-                  onClick={() => openAuthDialog()}
+                  onClick={() => router.push("/auth?mode=signup")}
                   className="btn-primary shrink-0 px-4 py-1.5 text-[13.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Sign up

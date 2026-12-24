@@ -12,6 +12,7 @@ interface AuthContextValue {
   loading: boolean;
   openAuthDialog: (nextPath?: string) => void;
   closeAuthDialog: () => void;
+  refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -21,6 +22,7 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   openAuthDialog: () => {},
   closeAuthDialog: () => {},
+  refreshProfile: async () => {},
   signOut: async () => {},
 });
 
@@ -94,6 +96,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthOpen(false);
   }
 
+  async function refreshProfile() {
+    const supabase = createClient();
+    const { data: userData } = await supabase.auth.getUser();
+    const currentUser = userData.user ?? null;
+    setUser(currentUser);
+    if (!currentUser) {
+      setProfile(null);
+      return;
+    }
+    const { data } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", currentUser.id)
+      .maybeSingle();
+    setProfile((data as Profile | null) ?? null);
+  }
+
   async function signOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -109,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         openAuthDialog,
         closeAuthDialog,
+        refreshProfile,
         signOut,
       }}
     >

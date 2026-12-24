@@ -124,6 +124,18 @@ function SettingsMenu() {
                 label="Show text below cards"
               />
             </div>
+            <div className="mt-1 border-t border-border pt-1">
+              <Link
+                href="/settings"
+                onClick={() => setOpen(false)}
+                className="pressable flex w-full items-center justify-between rounded-[10px] px-2 py-2 text-[13.5px] font-medium text-foreground hover:bg-surface-hover/70"
+              >
+                <span>Account settings</span>
+                <span aria-hidden="true" className="text-muted">
+                  →
+                </span>
+              </Link>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

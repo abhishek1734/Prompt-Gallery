@@ -170,6 +170,14 @@ export function AuthDialog({ open, nextPath, onClose }: AuthDialogProps) {
                     : "Continue with GitHub"}
                 </span>
               </button>
+
+              <a
+                href={`/auth?mode=signup&next=${encodeURIComponent(nextPath || "/")}`}
+                onClick={onClose}
+                className="btn-primary flex w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Continue with email
+              </a>
             </div>
 
             {error && (
@@ -179,7 +187,7 @@ export function AuthDialog({ open, nextPath, onClose }: AuthDialogProps) {
             )}
 
             <p className="mt-5 text-center text-[12px] leading-relaxed text-muted">
-              Same email across Google and GitHub links automatically.
+              Same email across Google, GitHub, and email links automatically.
             </p>
           </motion.div>
         </div>
