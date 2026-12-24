@@ -289,12 +289,12 @@ export function SkillCoverArt({
         aria-hidden="true"
       />
 
-      {/* Foreground left-aligned layout */}
+      {/* Foreground centered layout */}
       <div
-        className={`relative z-10 flex h-full w-full flex-col items-start justify-center text-left ${
+        className={`relative z-10 flex h-full w-full flex-col items-center justify-center text-center ${
           isDetail
             ? "px-7 py-7 sm:px-10 sm:py-8"
-            : "px-5 pt-11 pb-12 sm:px-6"
+            : "px-5 pt-10 pb-12 sm:px-6"
         }`}
       >
         {/* Small "{Category} Skill /" eyebrow in accent color */}
