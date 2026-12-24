@@ -174,6 +174,14 @@ export function GalleryClient({
   const [commandOpen, setCommandOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
+  const [smartIntent, setSmartIntent] = useState<{
+    query: string;
+    summary: string;
+    mode: "ai" | "smart";
+    keywords: string[];
+    categories: string[];
+  } | null>(null);
+  const [smartSearching, setSmartSearching] = useState(false);
   const noticeTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadingRef = useRef(false);
@@ -182,6 +190,51 @@ export function GalleryClient({
     const frame = window.requestAnimationFrame(() => setNowMs(Date.now()));
     return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  // Default smart/AI search when typing in the main search bar (cached & capped server-side)
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      const frame = window.requestAnimationFrame(() => {
+        setSmartIntent(null);
+        setSmartSearching(false);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSmartSearching(true);
+      try {
+        const res = await fetch("/api/search/smart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: trimmed }),
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          query: string;
+          summary: string;
+          mode: "ai" | "smart";
+          keywords: string[];
+          categories: string[];
+        };
+        setSmartIntent(data);
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          setSmartIntent(null);
+        }
+      } finally {
+        setSmartSearching(false);
+      }
+    }, 420);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
 
   const { user, profile, loading: authLoading, signOut } = useAuth();
 
@@ -474,12 +527,29 @@ export function GalleryClient({
     }
 
     if (!q) return true;
-    const inTitle = skill.title.toLowerCase().includes(q);
-    const inDesc = (skill.summary || skill.description)
-      .toLowerCase()
-      .includes(q);
-    const inTags = skill.tags.some((tag) => tag.toLowerCase().includes(q));
-    return inTitle || inDesc || inTags;
+    const titleLower = skill.title.toLowerCase();
+    const descLower = (skill.summary || skill.description).toLowerCase();
+    const tagsLower = skill.tags.map((tag) => tag.toLowerCase());
+    if (
+      titleLower.includes(q) ||
+      descLower.includes(q) ||
+      tagsLower.some((tag) => tag.includes(q))
+    ) {
+      return true;
+    }
+
+    // Default smart/AI expanded keyword matching
+    if (smartIntent && smartIntent.query.toLowerCase() === q) {
+      const kwMatch = smartIntent.keywords.some(
+        (kw) =>
+          titleLower.includes(kw) ||
+          descLower.includes(kw) ||
+          tagsLower.some((tag) => tag.includes(kw))
+      );
+      if (kwMatch) return true;
+    }
+
+    return false;
   });
 
   const activeFilterCount =
@@ -981,6 +1051,28 @@ export function GalleryClient({
 
         {/* Gallery content with exact 12px gaps between cards */}
         <div className="px-4 py-4 sm:px-6 lg:px-6">
+          {q.length >= 2 && (smartSearching || (smartIntent && smartIntent.query.toLowerCase() === q)) && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-border/70 bg-surface/60 px-3.5 py-2 text-[13px]">
+              {smartSearching ? (
+                <div className="flex items-center gap-2 text-muted">
+                  <span className="h-3.5 w-3.5 animate-pulse rounded-full bg-primary/40" />
+                  <span>Finding relevant skills…</span>
+                </div>
+              ) : (
+                smartIntent && (
+                  <>
+                    <span className="text-foreground/90">
+                      {smartIntent.summary}
+                    </span>
+                    <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      {smartIntent.mode === "ai" ? "AI search" : "Smart search"}
+                    </span>
+                  </>
+                )
+              )}
+            </div>
+          )}
+
           {loadError ? (
             <div className="rounded-[12px] bg-surface px-6 py-12 text-center">
               <p className="text-[15px] font-medium text-foreground">

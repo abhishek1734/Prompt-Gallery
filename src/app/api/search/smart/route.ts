@@ -24,6 +24,34 @@ function canCallGroq(): boolean {
   return callsToday < MAX_SEARCH_AI_CALLS_PER_DAY;
 }
 
+const INTENT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const INTENT_CACHE_MAX = 300;
+const intentCache = new Map<
+  string,
+  { intent: SmartIntent; expiresAt: number }
+>();
+
+function getCachedIntent(key: string): SmartIntent | null {
+  const entry = intentCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    intentCache.delete(key);
+    return null;
+  }
+  return entry.intent;
+}
+
+function setCachedIntent(key: string, intent: SmartIntent) {
+  if (intentCache.size >= INTENT_CACHE_MAX) {
+    const oldestKey = intentCache.keys().next().value;
+    if (oldestKey) intentCache.delete(oldestKey);
+  }
+  intentCache.set(key, {
+    intent,
+    expiresAt: Date.now() + INTENT_CACHE_TTL_MS,
+  });
+}
+
 const STOP_WORDS = new Set([
   "a",
   "an",
@@ -287,21 +315,33 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const cacheKey = rawQuery.toLowerCase();
+  const cachedIntent = getCachedIntent(cacheKey);
   const localIntent = buildLocalIntent(rawQuery);
-  const groqIntent = await expandWithGroq(rawQuery);
 
-  const intent: SmartIntent = groqIntent
-    ? {
-        mode: "ai",
-        summary: groqIntent.summary,
-        categories: Array.from(
-          new Set([...groqIntent.categories, ...localIntent.categories])
-        ),
-        keywords: Array.from(
-          new Set([...groqIntent.keywords, ...localIntent.keywords])
-        ).slice(0, 12),
-      }
-    : localIntent;
+  let intent: SmartIntent;
+  if (cachedIntent) {
+    intent = cachedIntent;
+  } else {
+    const wordCount = rawQuery.split(/\s+/).filter(Boolean).length;
+    const shouldUseAi = wordCount >= 2 || localIntent.categories.length === 0;
+    const groqIntent = shouldUseAi ? await expandWithGroq(rawQuery) : null;
+
+    intent = groqIntent
+      ? {
+          mode: "ai",
+          summary: groqIntent.summary,
+          categories: Array.from(
+            new Set([...groqIntent.categories, ...localIntent.categories])
+          ),
+          keywords: Array.from(
+            new Set([...groqIntent.keywords, ...localIntent.keywords])
+          ).slice(0, 12),
+        }
+      : localIntent;
+
+    setCachedIntent(cacheKey, intent);
+  }
 
   const supabase = createClient(url, anonKey, {
     auth: { persistSession: false },
