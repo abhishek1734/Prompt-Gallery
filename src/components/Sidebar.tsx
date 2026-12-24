@@ -126,13 +126,21 @@ function NavContent({
     onCloseMobile?.();
   }
 
+  function goHomeTop() {
+    onSelectCategory("All");
+    onCloseMobile?.();
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   return (
     <div className="flex h-full flex-col">
       {/* Header row aligned with fixed top navbar stroke (h-16 border-b) */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
         <button
           type="button"
-          onClick={() => pickCategory("All")}
+          onClick={goHomeTop}
           className="pressable inline-flex items-center gap-2.5 text-left text-[15px] font-medium tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <LogoMark />
@@ -309,7 +317,7 @@ export function Sidebar({
   return (
     <>
       {/* Desktop fixed left sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-[224px] lg:flex-col lg:border-r lg:border-border lg:bg-background xl:left-[64px] xl:border-l xl:border-l-border">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-[268px] lg:flex-col lg:border-r lg:border-border lg:bg-background">
         <NavContent
           activeCategory={activeCategory}
           activePage={activePage}
@@ -322,7 +330,12 @@ export function Sidebar({
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-md lg:hidden">
         <button
           type="button"
-          onClick={() => onSelectCategory("All")}
+          onClick={() => {
+            onSelectCategory("All");
+            if (typeof window !== "undefined") {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }}
           className="pressable inline-flex items-center gap-2 text-[15px] font-medium tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <LogoMark />

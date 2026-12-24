@@ -31,7 +31,7 @@ export function PageShell({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground xl:px-[64px]">
+    <div className="min-h-screen bg-background text-foreground">
       <Sidebar
         activeCategory={activeCategory}
         activePage={activePage}
@@ -39,9 +39,7 @@ export function PageShell({
         onNotice={showNotice}
       />
 
-      <main className="min-h-screen lg:pl-[224px] xl:border-r xl:border-border">
-        {children}
-      </main>
+      <main className="min-h-screen lg:pl-[268px]">{children}</main>
 
       {notice && (
         <div

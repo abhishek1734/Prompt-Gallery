@@ -508,7 +508,7 @@ export function GalleryClient({
   })();
 
   return (
-    <div className="min-h-screen bg-background text-foreground xl:px-[64px]">
+    <div className="min-h-screen bg-background text-foreground">
       <Sidebar
         activeCategory={category}
         activePage="gallery"
@@ -516,7 +516,7 @@ export function GalleryClient({
         onNotice={showNotice}
       />
 
-      <main className="min-h-screen lg:pl-[224px] xl:border-r xl:border-border">
+      <main className="min-h-screen lg:pl-[268px]">
         {/* Sticky top bar at z-30 so user MenuModal always floats above card actions (z-10) */}
         <div className="sticky top-14 z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 lg:h-16">
           <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-6 lg:py-0">
