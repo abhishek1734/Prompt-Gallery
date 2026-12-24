@@ -497,7 +497,7 @@ export function GalleryClient({
   })();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground xl:px-[112px]">
       <Sidebar
         activeCategory={category}
         activePage="gallery"
@@ -508,7 +508,7 @@ export function GalleryClient({
       <main className="lg:pl-[224px]">
         {/* Sticky top bar at z-30 so user MenuModal always floats above card actions (z-10) */}
         <div className="sticky top-14 z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 lg:h-16">
-          <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8 md:px-12 lg:px-16 lg:py-0 xl:px-[112px]">
+          <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-6 lg:py-0">
             <div
               role="tablist"
               aria-label={
@@ -790,7 +790,7 @@ export function GalleryClient({
 
         {/* Collapsible URL-synced filter & sort bar */}
         {filtersOpen && (
-          <div className="border-b border-border bg-surface/60 px-4 py-3 sm:px-8 md:px-12 lg:px-16 xl:px-[112px]">
+          <div className="border-b border-border bg-surface/60 px-4 py-3 sm:px-6 lg:px-6">
             <div className="flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <label className="inline-flex items-center gap-1.5 text-muted">
                 <span>Sort</span>
@@ -913,7 +913,7 @@ export function GalleryClient({
         )}
 
         {/* Gallery content with exact 12px gaps between cards */}
-        <div className="px-4 py-4 sm:px-8 md:px-12 lg:px-16 xl:px-[112px]">
+        <div className="px-4 py-4 sm:px-6 lg:px-6">
           {loadError ? (
             <div className="rounded-[12px] bg-surface px-6 py-12 text-center">
               <p className="text-[15px] font-medium text-foreground">

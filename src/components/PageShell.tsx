@@ -31,7 +31,7 @@ export function PageShell({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground xl:px-[112px]">
       <Sidebar
         activeCategory={activeCategory}
         activePage={activePage}

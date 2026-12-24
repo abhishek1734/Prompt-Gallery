@@ -312,7 +312,7 @@ export function Sidebar({
   return (
     <>
       {/* Desktop fixed left sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-[224px] lg:flex-col lg:border-r lg:border-border lg:bg-background">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-[224px] lg:flex-col lg:border-r lg:border-border lg:bg-background xl:left-[112px]">
         <NavContent
           activeCategory={activeCategory}
           activePage={activePage}

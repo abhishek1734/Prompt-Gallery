@@ -54,7 +54,7 @@ function formatDateLabel(iso: string | null | undefined): string {
 function DetailFallback() {
   return (
     <PageShell activePage="detail">
-      <div className="px-4 py-10 sm:px-8 md:px-12 lg:px-16 xl:px-[112px]">
+      <div className="px-4 py-10 sm:px-6 lg:px-8">
         <p className="text-[14px] text-muted">Loading skill…</p>
       </div>
     </PageShell>
@@ -68,7 +68,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
   if (error) {
     return (
       <PageShell activePage="detail">
-        <div className="px-4 py-12 sm:px-8 md:px-12 lg:px-16 xl:px-[112px]">
+        <div className="px-4 py-12 sm:px-6 lg:px-8">
           <p className="text-[15px] font-medium text-foreground">
             Could not load skill
           </p>
@@ -114,7 +114,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
 
   return (
     <PageShell activeCategory={skill.category} activePage="detail">
-      <div className="px-4 py-6 sm:px-8 md:px-12 lg:px-16 lg:py-8 xl:px-[112px]">
+      <div className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <Link
           href="/"
           className="pressable inline-flex items-center gap-1 rounded-full text-[13px] font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
