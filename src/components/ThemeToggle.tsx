@@ -81,8 +81,8 @@ export function ThemeToggle() {
             ],
           },
           {
-            duration: 460,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            duration: 900,
+            easing: "cubic-bezier(0.4, 0, 0.2, 1)",
             pseudoElement: "::view-transition-new(root)",
           }
         );
@@ -97,7 +97,7 @@ export function ThemeToggle() {
     setTheme(next);
     window.setTimeout(() => {
       root.classList.remove("theme-transitioning");
-    }, 380);
+    }, 820);
   }
 
   const isDark = theme === "dark";
@@ -117,7 +117,7 @@ export function ThemeToggle() {
             initial={{ opacity: 0, rotate: -90, scale: 0.55 }}
             animate={{ opacity: 1, rotate: 0, scale: 1 }}
             exit={{ opacity: 0, rotate: 90, scale: 0.55 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
             className="inline-flex items-center justify-center"
           >
             <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -128,7 +128,7 @@ export function ThemeToggle() {
             initial={{ opacity: 0, rotate: 90, scale: 0.55 }}
             animate={{ opacity: 1, rotate: 0, scale: 1 }}
             exit={{ opacity: 0, rotate: -90, scale: 0.55 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
             className="inline-flex items-center justify-center"
           >
             <Moon size={16} strokeWidth={1.75} aria-hidden="true" />
