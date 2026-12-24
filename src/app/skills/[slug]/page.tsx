@@ -181,7 +181,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-3">
             {/* Preview frame matching cover-silk reference */}
             <div className="space-y-3">
-              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[12px] bg-[#050A03] sm:aspect-[16/8.5]">
+              <div className="relative h-[210px] w-full overflow-hidden rounded-[12px] bg-[#050A03] sm:h-[250px]">
                 {skill.preview_type === "video" && skill.preview_url ? (
                   <video
                     src={skill.preview_url}

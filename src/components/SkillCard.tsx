@@ -184,10 +184,10 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
           )}
         </Link>
 
-        {/* Round creator profile image at bottom-left inside card */}
+        {/* Round creator profile image at bottom-right inside card */}
         <div
           title={creator.label}
-          className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-white/30 backdrop-blur-xs"
+          className="pointer-events-none absolute right-2.5 bottom-2.5 z-10 flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-white/30 backdrop-blur-xs"
         >
           {creator.avatarUrl && !avatarFailed ? (
             <img
@@ -204,11 +204,11 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
           )}
         </div>
 
-        {/* Agent compatibility badges at bottom-right inside card */}
+        {/* Agent compatibility badges at top-right (fade out smoothly when hover actions appear) */}
         {cardAgents.length > 0 && (
           <div
             aria-label={`Compatible agents: ${cardAgents.join(", ")}`}
-            className="pointer-events-none absolute right-2.5 bottom-2.5 z-10 flex items-center gap-1 rounded-full bg-background/85 px-2 py-1 text-foreground shadow-xs ring-1 ring-white/20 backdrop-blur-xs"
+            className="pointer-events-none absolute top-2.5 right-2.5 z-10 flex items-center gap-1 rounded-full bg-background/85 px-2 py-1 text-foreground shadow-xs ring-1 ring-white/20 backdrop-blur-xs transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0"
           >
             {cardAgents.slice(0, 4).map((agent) => (
               <span key={agent} title={agent} className="inline-flex">

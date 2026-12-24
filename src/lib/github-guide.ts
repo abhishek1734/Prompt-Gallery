@@ -124,7 +124,64 @@ export async function getGitHubInstallGuide(
 
   if (!readmeText) return null;
 
-  const sections = extractGuideSections(readmeText);
+  let sections = extractGuideSections(readmeText);
+
+  // Fallback: if README has no explicit Install/Usage heading, extract its real
+  // opening overview and any shell/CLI command blocks verbatim (zero invention).
+  if (sections.length === 0) {
+    const fallbackSections: GitHubGuideSection[] = [];
+    const withoutBadges = readmeText
+      .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, "")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+
+    const lines = withoutBadges.replace(/\r\n/g, "\n").split("\n");
+    const introLines: string[] = [];
+    for (const raw of lines) {
+      const t = raw.trim();
+      if (!t) {
+        if (introLines.length > 0) break;
+        continue;
+      }
+      if (t.startsWith("#") || t.startsWith("```") || t.startsWith("|")) {
+        if (introLines.length > 0) break;
+        continue;
+      }
+      introLines.push(t);
+      if (introLines.join(" ").length > 320) break;
+    }
+
+    if (introLines.length > 0) {
+      fallbackSections.push({
+        heading: "Overview (from README)",
+        body: introLines.join(" "),
+      });
+    }
+
+    const commandBlocks: string[] = [];
+    const codeBlockMatches = readmeText.matchAll(/```(?:bash|sh|zsh|shell|console|text)?\s*\n([\s\S]*?)```/gi);
+    for (const m of codeBlockMatches) {
+      const code = (m[1] ?? "").trim();
+      if (
+        code &&
+        /\b(npx|npm|pnpm|yarn|bun|git clone|pip|uv|curl|claude|codex|skills|belt)\b/i.test(
+          code
+        )
+      ) {
+        commandBlocks.push("```bash\n" + code + "\n```");
+        if (commandBlocks.length >= 2) break;
+      }
+    }
+
+    if (commandBlocks.length > 0) {
+      fallbackSections.push({
+        heading: "Commands mentioned in README",
+        body: commandBlocks.join("\n\n"),
+      });
+    }
+
+    sections = fallbackSections;
+  }
+
   if (sections.length === 0) return null;
 
   return {

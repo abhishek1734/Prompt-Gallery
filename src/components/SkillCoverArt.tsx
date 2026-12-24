@@ -289,53 +289,44 @@ export function SkillCoverArt({
         aria-hidden="true"
       />
 
-      {/* Foreground centered layout */}
+      {/* Foreground left-aligned layout */}
       <div
-        className={`relative z-10 flex h-full w-full flex-col items-center ${
+        className={`relative z-10 flex h-full w-full flex-col items-start justify-center text-left ${
           isDetail
-            ? "justify-between px-6 pt-10 pb-6 sm:px-12 sm:pt-14 sm:pb-7"
-            : "justify-center px-6 py-7"
+            ? "px-7 py-7 sm:px-10 sm:py-8"
+            : "px-5 pt-11 pb-12 sm:px-6"
         }`}
       >
-        <div className="flex w-full flex-1 flex-col items-center justify-center text-center">
-          {/* Refined pill */}
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3 py-1 text-[10.5px] font-medium tracking-[0.02em] text-white/90 backdrop-blur-sm sm:text-[11.5px]"
-          >
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: palette.accent }}
-              aria-hidden="true"
-            />
-            <span>{category}</span>
-          </span>
+        {/* Small "{Category} Skill /" eyebrow in accent color */}
+        <span
+          className="text-[11px] font-semibold tracking-[0.04em] sm:text-[12px]"
+          style={{ color: palette.accent }}
+        >
+          {category} Skill /
+        </span>
 
-          {/* Crisp, readable title */}
-          <span
-            className={`mt-3 block max-w-[92%] font-semibold leading-[1.15] tracking-[-0.025em] text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.35)] ${
-              isDetail ? "line-clamp-2 sm:mt-4" : "line-clamp-3"
-            }`}
-            style={{ fontSize: getTitleFontSize(displayTitle, size) }}
-          >
-            {displayTitle}
-          </span>
+        {/* Bold white name scaled to fit cleanly */}
+        <span
+          className={`mt-1.5 block max-w-full break-words font-bold leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.38)] ${
+            isDetail ? "line-clamp-2 sm:mt-2" : "line-clamp-3"
+          }`}
+          style={{ fontSize: getTitleFontSize(displayTitle, size) }}
+        >
+          {displayTitle}
+        </span>
 
-          {/* Detail view: one-line description */}
-          {isDetail && shortDesc && (
-            <p className="mt-4 max-w-[76%] truncate text-[14px] font-normal leading-relaxed text-white/75 sm:text-[15.5px]">
-              {shortDesc}
-            </p>
-          )}
-        </div>
+        {/* Detail view: one-line description */}
+        {isDetail && shortDesc && (
+          <p className="mt-2.5 max-w-[85%] truncate text-[13.5px] font-normal leading-relaxed text-white/75 sm:text-[14.5px]">
+            {shortDesc}
+          </p>
+        )}
 
-        {/* Detail view footer */}
+        {/* Detail view subtle author line */}
         {isDetail && (
-          <div className="mt-6 flex w-full items-center justify-between gap-4 border-t border-white/15 pt-4 text-[13px] text-white/75 sm:text-[14px]">
-            <span className="truncate">
-              {authorName ? `by ${authorName}` : "by Skills Gallery"}
-            </span>
-            <span className="shrink-0">{category}</span>
-          </div>
+          <p className="mt-3 text-[12px] font-medium text-white/60">
+            {authorName ? `by ${authorName}` : "by Skills Gallery"}
+          </p>
         )}
       </div>
     </div>
