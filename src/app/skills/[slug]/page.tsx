@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -65,30 +65,46 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           {/* Left 3 columns: Silk cover preview, Instructions, Example output */}
           <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-3">
             {/* Preview frame matching cover-silk reference */}
-            <div className="aspect-[16/9] w-full overflow-hidden rounded-[12px] bg-[#050A03] sm:aspect-[16/8.5]">
-              {skill.preview_type === "video" && skill.preview_url ? (
-                <video
-                  src={skill.preview_url}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="block h-full w-full object-cover"
-                />
-              ) : skill.preview_url ? (
-                <img
-                  src={skill.preview_url}
-                  alt={skill.title}
-                  className="block h-full w-full object-cover"
-                />
-              ) : (
-                <SkillCoverArt
-                  title={skill.title}
-                  slug={skill.slug}
-                  description={skill.description}
-                  authorName={skill.author.name}
-                  category={skill.category}
-                  size="detail"
-                />
+            <div className="space-y-3">
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-[12px] bg-[#050A03] sm:aspect-[16/8.5]">
+                {skill.preview_type === "video" && skill.preview_url ? (
+                  <video
+                    src={skill.preview_url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="block h-full w-full object-cover"
+                  />
+                ) : skill.preview_url ? (
+                  <img
+                    src={skill.preview_url}
+                    alt={skill.title}
+                    className="block h-full w-full object-cover"
+                  />
+                ) : (
+                  <SkillCoverArt
+                    title={skill.title}
+                    slug={skill.slug}
+                    description={skill.description}
+                    authorName={skill.author.name}
+                    category={skill.category}
+                    size="detail"
+                  />
+                )}
+              </div>
+
+              {skill.source_url && (
+                <div className="flex items-center justify-start">
+                  <a
+                    href={skill.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pressable inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[13.5px] font-medium text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Visit Repo</span>
+                  </a>
+                </div>
               )}
             </div>
 

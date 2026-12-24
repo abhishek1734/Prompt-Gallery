@@ -8,6 +8,7 @@ import {
   Info,
   Menu,
   SlidersHorizontal,
+  Sparkles,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -228,16 +229,51 @@ function NavContent({
           </nav>
         </div>
 
-        <div className="border-t border-border pt-4">
-          <button
-            type="button"
-            onClick={() =>
-              comingSoon("Google and GitHub sign-in arrive in Phase 5.")
-            }
-            className="btn-secondary flex w-full items-center justify-center px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            Sign in
-          </button>
+        {/* Sponsor corner (empty state) matching recent.design reference */}
+        <div className="mt-6 space-y-4">
+          <div className="space-y-2.5 border-t border-border pt-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-dashed border-border bg-surface text-muted">
+                <Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />
+              </div>
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-[13.5px] font-medium text-foreground">
+                  Sponsor us
+                </p>
+                <p className="truncate text-[12px] text-muted">Skills Gallery</p>
+              </div>
+            </div>
+            <p className="text-[12.5px] leading-relaxed text-muted">
+              No sponsors yet. Reach AI builders browsing reusable skills.
+            </p>
+            <Link
+              href="/about#sponsor"
+              onClick={() => onCloseMobile?.()}
+              className="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              Become a sponsor
+            </Link>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-border pt-3 text-[12px] text-muted">
+            <span>© 2026</span>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/about#sponsor"
+                onClick={() => onCloseMobile?.()}
+                className="hover:text-foreground"
+              >
+                Sponsor
+              </Link>
+              <Link
+                href="/about"
+                onClick={() => onCloseMobile?.()}
+                className="hover:text-foreground"
+              >
+                Info
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </div>

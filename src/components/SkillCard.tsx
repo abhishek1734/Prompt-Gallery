@@ -24,6 +24,31 @@ function getCardAspectClass(slug: string): string {
   return variants[Math.abs(hash) % variants.length];
 }
 
+function getCreatorMeta(skill: SkillWithAuthor): {
+  avatarUrl: string | null;
+  label: string;
+  initial: string;
+} {
+  if (skill.source_url) {
+    const match = skill.source_url.match(/github\.com\/([^/?#]+)/i);
+    if (match?.[1]) {
+      const owner = match[1];
+      return {
+        avatarUrl: `https://github.com/${owner}.png?size=80`,
+        label: owner,
+        initial: owner.charAt(0).toUpperCase(),
+      };
+    }
+  }
+
+  const label = skill.author.name || "Skills Gallery";
+  return {
+    avatarUrl: skill.author.avatar,
+    label,
+    initial: label.charAt(0).toUpperCase(),
+  };
+}
+
 async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -52,7 +77,10 @@ async function copyText(text: string): Promise<boolean> {
 
 export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
   const [copied, setCopied] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const { showCardLabels } = useSettings();
+
+  const creator = getCreatorMeta(skill);
 
   async function handleCopy() {
     const ok = await copyText(skill.instructions);
@@ -116,6 +144,26 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
             />
           )}
         </Link>
+
+        {/* Round creator profile image at bottom-left inside card */}
+        <div
+          title={creator.label}
+          className="pointer-events-none absolute bottom-2.5 left-2.5 z-20 flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-white/30 backdrop-blur-xs"
+        >
+          {creator.avatarUrl && !avatarFailed ? (
+            <img
+              src={creator.avatarUrl}
+              alt={creator.label}
+              width={28}
+              height={28}
+              loading="lazy"
+              onError={() => setAvatarFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span aria-hidden="true">{creator.initial}</span>
+          )}
+        </div>
 
         {/* Quick actions anchored top-right */}
         <div className="card-actions absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">

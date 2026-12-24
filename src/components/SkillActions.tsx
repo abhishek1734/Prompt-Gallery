@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bookmark,
   Check,
   ChevronDown,
   Copy,
@@ -46,6 +47,7 @@ export function SkillActions({ title, slug, instructions }: SkillActionsProps) {
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleCopy() {
@@ -78,6 +80,12 @@ export function SkillActions({ title, slug, instructions }: SkillActionsProps) {
       setLinkCopied(true);
       window.setTimeout(() => setLinkCopied(false), 1800);
     }
+  }
+
+  function handleSave() {
+    setError(null);
+    setNotice("Sign in to save skills (arrives in Phases 5–6).");
+    window.setTimeout(() => setNotice(null), 2600);
   }
 
   const menuItems: MenuModalItem[] = [
@@ -115,67 +123,83 @@ export function SkillActions({ title, slug, instructions }: SkillActionsProps) {
   ];
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-2.5">
-        {/* Primary split button matching Electric Blue glossy reference with MenuModal */}
-        <div className="relative inline-flex">
-          <div className="btn-primary inline-flex items-center">
-            <button
-              type="button"
-              onClick={handleCopy}
-              aria-label={`Copy ${title} skill`}
-              className="relative z-10 inline-flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
-            >
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/22">
-                {copied ? (
-                  <Check size={13} strokeWidth={2.25} aria-hidden="true" />
-                ) : (
-                  <Copy size={12} strokeWidth={2} aria-hidden="true" />
-                )}
-              </span>
-              <span>{copied ? "Copied" : "Copy skill"}</span>
-            </button>
-            <span className="relative z-10 h-5 w-px bg-white/28" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-label="More skill actions"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              className="relative z-10 inline-flex items-center justify-center px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
-            >
-              <ChevronDown
-                size={15}
-                strokeWidth={2}
-                aria-hidden="true"
-                className={`transition-transform duration-150 ${
-                  menuOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-          </div>
+    <div className="flex flex-col gap-2">
+      {/* Row 1: Two-column grid (Primary Copy skill + Secondary Save) */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={`Copy ${title} skill`}
+          className="btn-primary relative inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 text-[13.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {copied ? (
+            <Check size={14} strokeWidth={2.25} aria-hidden="true" />
+          ) : (
+            <Copy size={14} strokeWidth={1.9} aria-hidden="true" />
+          )}
+          <span>{copied ? "Copied" : "Copy skill"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleSave}
+          aria-label={`Save ${title}`}
+          className="btn-secondary inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 text-[13.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span>Save</span>
+        </button>
+      </div>
+
+      {/* Row 2: Two-column grid (Download .md + More menu modal) */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={handleDownload}
+          aria-label={`Download ${title} as Markdown`}
+          className="btn-secondary inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span>Download .md</span>
+        </button>
+
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label="More skill actions"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="btn-secondary inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <span>More</span>
+            <ChevronDown
+              size={14}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className={`transition-transform duration-150 ${
+                menuOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
 
           <MenuModal
             open={menuOpen}
             onClose={() => setMenuOpen(false)}
             items={menuItems}
-            align="left"
+            align="right"
           />
         </div>
-
-        <button
-          type="button"
-          onClick={handleDownload}
-          aria-label={`Download ${title} as Markdown`}
-          className="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <Download size={15} strokeWidth={1.75} aria-hidden="true" />
-          <span>Download .md</span>
-        </button>
       </div>
 
+      {notice && (
+        <p role="status" className="text-[12.5px] text-muted">
+          {notice}
+        </p>
+      )}
+
       {error && (
-        <p role="alert" className="text-[13px] text-muted">
+        <p role="alert" className="text-[12.5px] text-muted">
           {error}
         </p>
       )}

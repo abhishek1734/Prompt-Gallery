@@ -56,6 +56,27 @@ export default function AboutPage() {
               <li>Paste the instructions into your AI agent or save the file into your skills folder.</li>
             </ol>
           </section>
+
+          <section id="sponsor" className="mt-10 scroll-mt-20 border-t border-border pt-8">
+            <h2 className="text-[18px] font-medium text-foreground">
+              Sponsor Skills Gallery
+            </h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted">
+              Skills Gallery currently has no sponsors. If you build AI tools or
+              developer products and want to appear in the sidebar sponsor slot,
+              reach out through the GitHub repository to reserve a spot.
+            </p>
+            <div className="mt-5">
+              <a
+                href="https://github.com/abhishek1734/Prompt-Gallery"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary inline-flex items-center px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Get in touch on GitHub
+              </a>
+            </div>
+          </section>
         </article>
       </FadeIn>
     </PageShell>
