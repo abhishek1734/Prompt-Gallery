@@ -1,0 +1,35 @@
+name: Daily Skills Sync
+
+on:
+  schedule:
+    # Runs automatically every day at 03:00 UTC
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync skills.sh all-time, trending, and hot pages
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET secret is not set in GitHub Actions settings."
+            exit 1
+          fi
+          BASE="https://skillsgallery.vercel.app/api/cron/sync-skills"
+          for PAGE in 1 2 3 4 5; do
+            echo "Syncing all-time page $PAGE..."
+            curl -fsS -m 65 -H "Authorization: Bearer $CRON_SECRET" \
+              "$BASE?view=all-time&page=$PAGE&per_page=100&detail=0" || true
+            echo ""
+          done
+          for VIEW in trending hot; do
+            for PAGE in 1 2; do
+              echo "Syncing $VIEW page $PAGE..."
+              curl -fsS -m 65 -H "Authorization: Bearer $CRON_SECRET" \
+                "$BASE?view=$VIEW&page=$PAGE&per_page=100&detail=1" || true
+              echo ""
+            done
+          done
