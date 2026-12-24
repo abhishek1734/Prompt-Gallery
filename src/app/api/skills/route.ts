@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
   const skillsWithAuthors = skills.map((skill) => ({
     ...skill,
     author: (skill.author_id && authorMap.get(skill.author_id)) || {
-      name: skill.is_sample ? "Prompt Gallery" : "Community",
+      name: skill.is_sample ? "Skills Gallery" : "Community",
       avatar: null,
     },
   }));

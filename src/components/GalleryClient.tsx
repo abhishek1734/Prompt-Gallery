@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
@@ -263,28 +264,19 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
 
             <div className="flex w-full shrink-0 items-center gap-2.5 sm:w-auto">
               <div className="relative min-w-0 flex-1 sm:w-[220px] sm:flex-none md:w-[248px]">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                <Search
+                  size={15}
+                  strokeWidth={1.75}
                   aria-hidden="true"
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
+                />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
                   placeholder="Search skills"
                   aria-label="Search skills by title, description, or tags"
-                  className="w-full rounded-full bg-surface py-1.5 pr-4 pl-9 text-[14px] text-foreground placeholder:text-muted focus:bg-surface-hover focus:outline-2 focus:outline-offset-0 focus:outline-foreground/30"
+                  className="w-full rounded-full bg-surface py-1.5 pr-4 pl-9 text-[14px] text-foreground placeholder:text-muted focus:bg-surface-hover focus:outline-2 focus:outline-offset-0 focus:outline-primary/40"
                 />
               </div>
 
@@ -293,7 +285,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                 onClick={() =>
                   showNotice("Google and GitHub sign-in arrive in Phase 5.")
                 }
-                className="pressable shrink-0 rounded-full bg-chip-active-bg px-4 py-1.5 text-[13px] font-medium text-chip-active-fg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                className="btn-primary shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 Sign up
               </button>
@@ -321,7 +313,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="pressable mt-4 inline-flex items-center rounded-full bg-chip-active-bg px-4 py-2 text-[13px] font-medium text-chip-active-fg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                  className="btn-primary mt-4 inline-flex items-center rounded-full px-4 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Clear filters
                 </button>

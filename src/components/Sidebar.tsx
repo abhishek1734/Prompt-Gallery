@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  Bookmark,
+  Compass,
+  FilePlus2,
+  Info,
+  Menu,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
@@ -12,6 +20,7 @@ interface SidebarProps {
   onNotice?: (message: string) => void;
 }
 
+/** Keep the existing 2x2 masonry logo icon unchanged. */
 function LogoMark() {
   return (
     <svg
@@ -20,7 +29,7 @@ function LogoMark() {
       viewBox="0 0 20 20"
       fill="currentColor"
       aria-hidden="true"
-      className="shrink-0 text-foreground"
+      className="shrink-0 text-primary"
     >
       <rect x="2" y="2" width="7" height="9" rx="2" />
       <rect x="11" y="2" width="7" height="5" rx="2" opacity="0.45" />
@@ -54,10 +63,10 @@ function NavContent({
           <button
             type="button"
             onClick={() => pickCategory("All")}
-            className="pressable inline-flex items-center gap-2.5 text-left text-[15px] font-medium tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            className="pressable inline-flex items-center gap-2.5 text-left text-[15px] font-medium tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <LogoMark />
-            <span>Prompt Gallery</span>
+            <span>Skills Gallery</span>
           </button>
           <div className="hidden lg:block">
             <ThemeToggle />
@@ -76,13 +85,14 @@ function NavContent({
                 ? "true"
                 : undefined
             }
-            className={`pressable flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+            className={`pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
               activePage === "gallery" && activeCategory === "All"
-                ? "bg-surface font-medium text-foreground"
-                : "text-muted hover:bg-surface/60 hover:text-foreground"
+                ? "bg-surface font-medium text-primary"
+                : "text-muted hover:bg-surface/80 hover:text-foreground"
             }`}
           >
-            All skills
+            <Compass size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>All skills</span>
           </button>
           {SKILL_CATEGORIES.map((category) => {
             const selected =
@@ -93,10 +103,10 @@ function NavContent({
                 type="button"
                 onClick={() => pickCategory(category)}
                 aria-current={selected ? "true" : undefined}
-                className={`pressable flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+                className={`pressable flex w-full items-center rounded-[12px] px-2.5 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   selected
-                    ? "bg-surface font-medium text-foreground"
-                    : "text-muted hover:bg-surface/60 hover:text-foreground"
+                    ? "bg-surface font-medium text-primary"
+                    : "text-muted hover:bg-surface/80 hover:text-foreground"
                 }`}
               >
                 {category}
@@ -108,29 +118,34 @@ function NavContent({
         <nav aria-label="Workspace" className="space-y-0.5 border-t border-border pt-4">
           <button
             type="button"
-            onClick={() => comingSoon("Library opens in Phases 5–6 once sign-in is wired.")}
-            className="pressable flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[14px] text-muted hover:bg-surface/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            onClick={() =>
+              comingSoon("Library opens in Phases 5–6 once sign-in is wired.")
+            }
+            className="pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] text-muted hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Library
+            <Bookmark size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>Library</span>
           </button>
           <button
             type="button"
             onClick={() => comingSoon("Skill submissions open in Phase 7.")}
-            className="pressable flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[14px] text-muted hover:bg-surface/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            className="pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] text-muted hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Submit a skill
+            <FilePlus2 size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>Submit a skill</span>
           </button>
           <Link
             href="/about"
             onClick={() => onCloseMobile?.()}
             aria-current={activePage === "about" ? "page" : undefined}
-            className={`pressable flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+            className={`pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
               activePage === "about"
-                ? "bg-surface font-medium text-foreground"
-                : "text-muted hover:bg-surface/60 hover:text-foreground"
+                ? "bg-surface font-medium text-primary"
+                : "text-muted hover:bg-surface/80 hover:text-foreground"
             }`}
           >
-            About
+            <Info size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>About</span>
           </Link>
         </nav>
       </div>
@@ -138,8 +153,10 @@ function NavContent({
       <div className="border-t border-border pt-4">
         <button
           type="button"
-          onClick={() => comingSoon("Google and GitHub sign-in arrive in Phase 5.")}
-          className="pressable flex w-full items-center justify-center rounded-full bg-surface px-4 py-2 text-[14px] font-medium text-foreground hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          onClick={() =>
+            comingSoon("Google and GitHub sign-in arrive in Phase 5.")
+          }
+          className="btn-secondary flex w-full items-center justify-center rounded-full px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           Sign in
         </button>
@@ -182,10 +199,10 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => onSelectCategory("All")}
-          className="pressable inline-flex items-center gap-2 text-[15px] font-medium tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          className="pressable inline-flex items-center gap-2 text-[15px] font-medium tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <LogoMark />
-          <span>Prompt Gallery</span>
+          <span>Skills Gallery</span>
         </button>
 
         <div className="flex items-center gap-1">
@@ -195,29 +212,23 @@ export function Sidebar({
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
             aria-expanded={mobileOpen}
-            className="pressable inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            className="pressable inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
+            <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
       </header>
 
       {/* Mobile slide-over drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
           <div
-            className="fixed inset-0 bg-foreground/20 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
           <div className="fixed inset-y-0 left-0 w-[264px] max-w-[82vw] border-r border-border bg-background">
@@ -226,20 +237,9 @@ export function Sidebar({
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
-                className="pressable inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                className="pressable inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
             <div className="h-[calc(100%-44px)] overflow-y-auto">

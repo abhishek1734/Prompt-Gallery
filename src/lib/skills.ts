@@ -58,7 +58,7 @@ export async function getApprovedSkills(): Promise<{
   const skillsWithAuthors: SkillWithAuthor[] = skills.map((skill) => ({
     ...skill,
     author: (skill.author_id && authorMap.get(skill.author_id)) || {
-      name: skill.is_sample ? "Prompt Gallery" : "Community",
+      name: skill.is_sample ? "Skills Gallery" : "Community",
       avatar: null,
     },
   }));
@@ -104,7 +104,7 @@ export async function getSkillBySlug(slug: string): Promise<{
 
   const skill = data as Skill;
   let author: Pick<PublicProfile, "name" | "avatar"> = {
-    name: skill.is_sample ? "Prompt Gallery" : "Community",
+    name: skill.is_sample ? "Skills Gallery" : "Community",
     avatar: null,
   };
 

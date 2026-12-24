@@ -1,6 +1,14 @@
 "use client";
 
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Download,
+  Link2,
+} from "lucide-react";
 import { useState } from "react";
+import { MenuModal, type MenuModalItem } from "@/components/MenuModal";
 
 interface SkillActionsProps {
   title: string;
@@ -36,6 +44,8 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 export function SkillActions({ title, slug, instructions }: SkillActionsProps) {
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleCopy() {
@@ -62,59 +72,104 @@ export function SkillActions({ title, slug, instructions }: SkillActionsProps) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function handleCopyLink() {
+    const ok = await copyToClipboard(window.location.href);
+    if (ok) {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    }
+  }
+
+  const menuItems: MenuModalItem[] = [
+    {
+      id: "copy-skill",
+      label: copied ? "Copied" : "Copy skill",
+      icon: copied ? (
+        <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+      ) : (
+        <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
+      ),
+      onSelect: () => {
+        void handleCopy();
+      },
+    },
+    {
+      id: "download-md",
+      label: "Download .md",
+      icon: <Download size={16} strokeWidth={1.75} aria-hidden="true" />,
+      onSelect: handleDownload,
+    },
+    {
+      id: "copy-link",
+      label: linkCopied ? "Link copied" : "Copy link",
+      icon: linkCopied ? (
+        <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+      ) : (
+        <Link2 size={16} strokeWidth={1.75} aria-hidden="true" />
+      ),
+      onSelect: () => {
+        void handleCopyLink();
+      },
+      dividerAbove: true,
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={handleCopy}
-          aria-label={`Copy ${title} skill`}
-          className="pressable inline-flex items-center gap-2 rounded-full bg-chip-active-bg px-4 py-2 text-[14px] font-medium text-chip-active-fg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            {copied ? (
-              <path d="M20 6 9 17l-5-5" />
-            ) : (
-              <>
-                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-              </>
-            )}
-          </svg>
-          <span>{copied ? "Copied" : "Copy skill"}</span>
-        </button>
+        {/* Primary split pill button matching image_2 with MenuModal matching image_3 */}
+        <div className="relative inline-flex">
+          <div className="btn-primary inline-flex items-center overflow-hidden rounded-full">
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label={`Copy ${title} skill`}
+              className="inline-flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+            >
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/22">
+                {copied ? (
+                  <Check size={13} strokeWidth={2.25} aria-hidden="true" />
+                ) : (
+                  <Copy size={12} strokeWidth={2} aria-hidden="true" />
+                )}
+              </span>
+              <span>{copied ? "Copied" : "Copy skill"}</span>
+            </button>
+            <span className="h-5 w-px bg-white/25" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="More skill actions"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="inline-flex items-center justify-center px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+            >
+              <ChevronDown
+                size={15}
+                strokeWidth={2}
+                aria-hidden="true"
+                className={`transition-transform duration-150 ${
+                  menuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </div>
+
+          <MenuModal
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            items={menuItems}
+            align="left"
+          />
+        </div>
 
         <button
           type="button"
           onClick={handleDownload}
           aria-label={`Download ${title} as Markdown`}
-          className="pressable inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-[14px] font-medium text-foreground hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          className="btn-secondary inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" x2="12" y1="15" y2="3" />
-          </svg>
+          <Download size={15} strokeWidth={1.75} aria-hidden="true" />
           <span>Download .md</span>
         </button>
       </div>

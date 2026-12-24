@@ -276,7 +276,7 @@ export function SkillCoverArt({
         {isDetail && (
           <div className="mt-6 flex w-full items-center justify-between gap-4 border-t border-white/20 pt-4 text-[13px] text-white/75 sm:text-[14px]">
             <span className="truncate">
-              {authorName ? `by ${authorName}` : "by Prompt Gallery"}
+              {authorName ? `by ${authorName}` : "by Skills Gallery"}
             </span>
             <span className="shrink-0">{category}</span>
           </div>
