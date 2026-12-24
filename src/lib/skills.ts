@@ -65,3 +65,64 @@ export async function getApprovedSkills(): Promise<{
 
   return { skills: skillsWithAuthors, error: null };
 }
+
+/**
+ * Loads a single approved skill by slug from Supabase.
+ */
+export async function getSkillBySlug(slug: string): Promise<{
+  skill: SkillWithAuthor | null;
+  error: string | null;
+}> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !anonKey) {
+    return {
+      skill: null,
+      error: "Supabase environment variables are not configured.",
+    };
+  }
+
+  const supabase = createClient(url, anonKey, {
+    auth: { persistSession: false },
+  });
+
+  const { data, error } = await supabase
+    .from("skills")
+    .select("*")
+    .eq("slug", slug)
+    .eq("status", "approved")
+    .maybeSingle();
+
+  if (error) {
+    return { skill: null, error: error.message };
+  }
+
+  if (!data) {
+    return { skill: null, error: null };
+  }
+
+  const skill = data as Skill;
+  let author: Pick<PublicProfile, "name" | "avatar"> = {
+    name: skill.is_sample ? "Prompt Gallery" : "Community",
+    avatar: null,
+  };
+
+  if (skill.author_id) {
+    const { data: authorData } = await supabase
+      .from("public_profiles")
+      .select("id, name, avatar")
+      .eq("id", skill.author_id)
+      .maybeSingle();
+
+    if (authorData) {
+      author = {
+        name: (authorData as PublicProfile).name,
+        avatar: (authorData as PublicProfile).avatar,
+      };
+    }
+  }
+
+  return { skill: { ...skill, author }, error: null };
+}
+

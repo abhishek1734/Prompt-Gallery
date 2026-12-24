@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface SidebarProps {
   activeCategory: SkillCategory | "All";
+  activePage?: "gallery" | "about" | "detail";
   onSelectCategory: (category: SkillCategory | "All") => void;
   onNotice?: (message: string) => void;
 }
@@ -30,6 +32,7 @@ function LogoMark() {
 
 function NavContent({
   activeCategory,
+  activePage = "gallery",
   onSelectCategory,
   onNotice,
   onCloseMobile,
@@ -68,9 +71,13 @@ function NavContent({
           <button
             type="button"
             onClick={() => pickCategory("All")}
-            aria-current={activeCategory === "All" ? "true" : undefined}
+            aria-current={
+              activePage === "gallery" && activeCategory === "All"
+                ? "true"
+                : undefined
+            }
             className={`pressable flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-              activeCategory === "All"
+              activePage === "gallery" && activeCategory === "All"
                 ? "bg-surface font-medium text-foreground"
                 : "text-muted hover:bg-surface/60 hover:text-foreground"
             }`}
@@ -78,7 +85,8 @@ function NavContent({
             All skills
           </button>
           {SKILL_CATEGORIES.map((category) => {
-            const selected = activeCategory === category;
+            const selected =
+              activePage === "gallery" && activeCategory === category;
             return (
               <button
                 key={category}
@@ -112,13 +120,18 @@ function NavContent({
           >
             Submit a skill
           </button>
-          <button
-            type="button"
-            onClick={() => comingSoon("About page arrives in Phase 4.")}
-            className="pressable flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[14px] text-muted hover:bg-surface/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          <Link
+            href="/about"
+            onClick={() => onCloseMobile?.()}
+            aria-current={activePage === "about" ? "page" : undefined}
+            className={`pressable flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+              activePage === "about"
+                ? "bg-surface font-medium text-foreground"
+                : "text-muted hover:bg-surface/60 hover:text-foreground"
+            }`}
           >
             About
-          </button>
+          </Link>
         </nav>
       </div>
 
@@ -135,7 +148,12 @@ function NavContent({
   );
 }
 
-export function Sidebar({ activeCategory, onSelectCategory, onNotice }: SidebarProps) {
+export function Sidebar({
+  activeCategory,
+  activePage = "gallery",
+  onSelectCategory,
+  onNotice,
+}: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -153,6 +171,7 @@ export function Sidebar({ activeCategory, onSelectCategory, onNotice }: SidebarP
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[224px] lg:flex-col lg:border-r lg:border-border lg:bg-background">
         <NavContent
           activeCategory={activeCategory}
+          activePage={activePage}
           onSelectCategory={onSelectCategory}
           onNotice={onNotice}
         />
@@ -226,6 +245,7 @@ export function Sidebar({ activeCategory, onSelectCategory, onNotice }: SidebarP
             <div className="h-[calc(100%-44px)] overflow-y-auto">
               <NavContent
                 activeCategory={activeCategory}
+                activePage={activePage}
                 onSelectCategory={onSelectCategory}
                 onNotice={onNotice}
                 onCloseMobile={() => setMobileOpen(false)}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { SkillWithAuthor } from "@/lib/skills";
 
@@ -89,10 +90,10 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
     const ok = await copyText(skill.instructions);
     if (ok) {
       setCopied(true);
-      onNotice?.(`Copied "${skill.title}" prompt.`);
+      onNotice?.(`Copied "${skill.title}" skill.`);
       window.setTimeout(() => setCopied(false), 1800);
     } else {
-      onNotice?.("Copy failed. Select and copy manually.");
+      onNotice?.("Copy failed. Open the skill to copy manually.");
     }
   }
 
@@ -102,19 +103,24 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
 
   return (
     <article className="skill-card group mb-4 break-inside-avoid">
-      <div className="relative flex flex-col overflow-hidden rounded-[12px] bg-surface">
-        {/* Element 1: Cover image (or quiet placeholder surface) */}
-        <SkillCover skill={skill} />
+      <div className="relative overflow-hidden rounded-[12px] bg-surface">
+        <Link
+          href={`/skills/${skill.slug}`}
+          className="flex flex-col focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
+        >
+          {/* Element 1: Cover image (or quiet placeholder surface) */}
+          <SkillCover skill={skill} />
 
-        {/* Element 2: Heading and subheading grouped together at bottom-left */}
-        <div className="flex flex-col items-start justify-end p-5 text-left">
-          <h2 className="text-[19px] font-medium leading-[1.25] tracking-tight text-foreground">
-            {skill.title}
-          </h2>
-          <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">
-            {skill.description}
-          </p>
-        </div>
+          {/* Element 2: Heading and subheading grouped together at bottom-left */}
+          <div className="flex flex-col items-start justify-end p-5 text-left">
+            <h2 className="text-[19px] font-medium leading-[1.25] tracking-tight text-foreground">
+              {skill.title}
+            </h2>
+            <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">
+              {skill.description}
+            </p>
+          </div>
+        </Link>
 
         {/* Quick actions anchored top-right so they never overlap bottom-left text */}
         <div className="card-actions absolute top-2.5 right-2.5 flex items-center gap-1.5">
@@ -166,11 +172,11 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
           <button
             type="button"
             onClick={handleCopy}
-            aria-label={`Copy ${skill.title} prompt`}
-            title={copied ? "Copied" : "Copy prompt"}
+            aria-label={`Copy ${skill.title} skill`}
+            title={copied ? "Copied" : "Copy skill"}
             className="pressable inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3 text-[12px] font-medium text-background hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           >
-            {copied ? "Copied" : "Copy"}
+            {copied ? "Copied" : "Copy skill"}
           </button>
         </div>
       </div>
@@ -178,9 +184,12 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
       {/* Card metadata below frame */}
       <div className="px-0.5 pt-2.5">
         <div className="flex items-start justify-between gap-2">
-          <span className="truncate text-[14px] font-medium leading-snug text-foreground">
+          <Link
+            href={`/skills/${skill.slug}`}
+            className="truncate text-[14px] font-medium leading-snug text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          >
             {skill.title}
-          </span>
+          </Link>
           {skill.is_sample && (
             <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
               Sample
