@@ -32,6 +32,10 @@ import {
   classifyAgentCompatibility,
   isPermissiveLicense,
 } from "@/lib/ingest/compatibility";
+import {
+  getSubcategoriesForCategory,
+  matchesSubcategory,
+} from "@/lib/subcategories";
 
 interface GalleryClientProps {
   skills: SkillWithAuthor[];
@@ -118,11 +122,6 @@ function parseReqFilter(value: string | null): ReqFilter {
 function parseUpdatedFilter(value: string | null): UpdatedFilter {
   if (value === "7d" || value === "30d" || value === "90d") return value;
   return "all";
-}
-
-function formatPillLabel(value: string): string {
-  const spaced = value.replace(/-/g, " ");
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
 const PERIOD_MS: Record<TrendingPeriod, number> = {
@@ -374,24 +373,25 @@ export function GalleryClient({
     return () => observer.disconnect();
   }, [hasMore, items.length, visibleCount, category, subTag, query]);
 
-  // Derive sub-category pills from tags of skills in the active category
-  const subCategoryPills: string[] = [];
-  if (category !== "All") {
-    const seen = new Set<string>();
-    for (const skill of items) {
-      if (skill.category !== category) continue;
-      for (const raw of skill.tags) {
-        const tag = raw.trim().toLowerCase();
-        if (!tag || tag === "sample") continue;
-        seen.add(tag);
-      }
-    }
-    subCategoryPills.push("All", ...Array.from(seen).sort());
-  }
+  // Curated sub-category pills for the active category tab
+  const subCategoryPills: { slug: string; label: string }[] =
+    category === "All"
+      ? []
+      : [
+          { slug: "All", label: `All ${category}` },
+          ...getSubcategoriesForCategory(category).map(({ slug, label }) => ({
+            slug,
+            label,
+          })),
+        ];
 
+  const normalizedSubTag = subTag.trim().toLowerCase();
   const activeSubTag =
-    category !== "All" && subCategoryPills.includes(subTag.toLowerCase())
-      ? subTag.toLowerCase()
+    category !== "All" &&
+    subCategoryPills.some(
+      (pill) => pill.slug !== "All" && pill.slug === normalizedSubTag
+    )
+      ? normalizedSubTag
       : "All";
 
   const q = query.trim().toLowerCase();
@@ -402,7 +402,7 @@ export function GalleryClient({
     if (
       category !== "All" &&
       activeSubTag !== "All" &&
-      !skill.tags.some((t) => t.trim().toLowerCase() === activeSubTag)
+      !matchesSubcategory(skill, category, activeSubTag)
     ) {
       return false;
     }
@@ -631,17 +631,15 @@ export function GalleryClient({
                   </div>
                 </>
               ) : (
-                subCategoryPills.map((tag) => {
-                  const selected = activeSubTag === tag;
-                  const label =
-                    tag === "All" ? `All ${category}` : formatPillLabel(tag);
+                subCategoryPills.map(({ slug, label }) => {
+                  const selected = activeSubTag === slug;
                   return (
                     <button
-                      key={tag}
+                      key={slug}
                       type="button"
                       role="tab"
                       aria-selected={selected}
-                      onClick={() => handleSelectSubTag(tag)}
+                      onClick={() => handleSelectSubTag(slug)}
                       className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         selected
                           ? "bg-chip-active-bg text-chip-active-fg"
