@@ -117,14 +117,14 @@ export function SkillActions({ title, slug, instructions }: SkillActionsProps) {
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2.5">
-        {/* Primary split pill button matching image_2 with MenuModal matching image_3 */}
+        {/* Primary split button matching Electric Blue glossy reference with MenuModal */}
         <div className="relative inline-flex">
-          <div className="btn-primary inline-flex items-center overflow-hidden rounded-full">
+          <div className="btn-primary inline-flex items-center">
             <button
               type="button"
               onClick={handleCopy}
               aria-label={`Copy ${title} skill`}
-              className="inline-flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+              className="relative z-10 inline-flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
             >
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/22">
                 {copied ? (
@@ -135,14 +135,14 @@ export function SkillActions({ title, slug, instructions }: SkillActionsProps) {
               </span>
               <span>{copied ? "Copied" : "Copy skill"}</span>
             </button>
-            <span className="h-5 w-px bg-white/25" aria-hidden="true" />
+            <span className="relative z-10 h-5 w-px bg-white/28" aria-hidden="true" />
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label="More skill actions"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              className="inline-flex items-center justify-center px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+              className="relative z-10 inline-flex items-center justify-center px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
             >
               <ChevronDown
                 size={15}
@@ -167,7 +167,7 @@ export function SkillActions({ title, slug, instructions }: SkillActionsProps) {
           type="button"
           onClick={handleDownload}
           aria-label={`Download ${title} as Markdown`}
-          className="btn-secondary inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <Download size={15} strokeWidth={1.75} aria-hidden="true" />
           <span>Download .md</span>

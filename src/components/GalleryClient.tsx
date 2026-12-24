@@ -45,6 +45,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const loadingRef = useRef(false);
 
   function showNotice(message: string) {
@@ -88,6 +89,19 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
   function clearFilters() {
     updateUrl("All", "", "All");
   }
+
+  // Global keyboard shortcut: Ctrl+S (or Cmd+S) focuses the search bar
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // Observe bottom sentinel to auto-load more skills from /api/skills when scrolling
   useEffect(() => {
@@ -202,14 +216,9 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
       />
 
       <main className="lg:pl-[224px]">
-        <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-          {/* Top toolbar: category chips (All) or sub-category pills (category) + search + Sign up */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col gap-3 pb-6 sm:flex-row sm:items-center sm:justify-between"
-          >
+        {/* Fixed top bar connected by hairline border stroke directly to the left sidebar */}
+        <div className="sticky top-14 z-20 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 lg:h-16">
+          <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-6 lg:py-0">
             <div
               role="tablist"
               aria-label={
@@ -217,7 +226,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                   ? "Filter by category"
                   : `Filter ${category} sub-categories`
               }
-              className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+              className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0"
             >
               {category === "All"
                 ? ALL_CHIPS.map((chip) => {
@@ -229,7 +238,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                         role="tab"
                         aria-selected={selected}
                         onClick={() => handleSelectCategory(chip)}
-                        className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+                        className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                           selected
                             ? "bg-chip-active-bg text-chip-active-fg"
                             : "bg-surface text-foreground/85 hover:bg-surface-hover hover:text-foreground"
@@ -250,7 +259,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                         role="tab"
                         aria-selected={selected}
                         onClick={() => handleSelectSubTag(tag)}
-                        className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+                        className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                           selected
                             ? "bg-chip-active-bg text-chip-active-fg"
                             : "bg-surface text-foreground/85 hover:bg-surface-hover hover:text-foreground"
@@ -263,7 +272,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
             </div>
 
             <div className="flex w-full shrink-0 items-center gap-2.5 sm:w-auto">
-              <div className="relative min-w-0 flex-1 sm:w-[220px] sm:flex-none md:w-[248px]">
+              <div className="relative min-w-0 flex-1 sm:w-[236px] sm:flex-none md:w-[264px]">
                 <Search
                   size={15}
                   strokeWidth={1.75}
@@ -271,13 +280,22 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
                 />
                 <input
+                  ref={searchInputRef}
                   type="search"
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
                   placeholder="Search skills"
-                  aria-label="Search skills by title, description, or tags"
-                  className="w-full rounded-full bg-surface py-1.5 pr-4 pl-9 text-[14px] text-foreground placeholder:text-muted focus:bg-surface-hover focus:outline-2 focus:outline-offset-0 focus:outline-primary/40"
+                  aria-label="Search skills by title, description, or tags (Ctrl+S)"
+                  className="w-full rounded-[10px] border border-border bg-surface py-1.5 pr-16 pl-9 text-[14px] text-foreground placeholder:text-muted focus:bg-surface-hover focus:outline-2 focus:outline-offset-0 focus:outline-primary/40"
                 />
+                {!query && (
+                  <kbd
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 items-center rounded-[6px] border border-border bg-background px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted sm:inline-flex"
+                  >
+                    Ctrl+S
+                  </kbd>
+                )}
               </div>
 
               <button
@@ -285,13 +303,16 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                 onClick={() =>
                   showNotice("Google and GitHub sign-in arrive in Phase 5.")
                 }
-                className="btn-primary shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="btn-primary shrink-0 px-4 py-1.5 text-[13.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 Sign up
               </button>
             </div>
-          </motion.div>
+          </div>
+        </div>
 
+        {/* Gallery content with exact 12px gaps between cards */}
+        <div className="px-4 py-4 sm:px-6 lg:px-6">
           {loadError ? (
             <div className="rounded-[12px] bg-surface px-6 py-12 text-center">
               <p className="text-[15px] font-medium text-foreground">
@@ -313,7 +334,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="btn-primary mt-4 inline-flex items-center rounded-full px-4 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="btn-primary mt-4 inline-flex items-center px-4 py-2 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Clear filters
                 </button>
@@ -323,7 +344,7 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
             <>
               <section
                 aria-label="Skills gallery"
-                className="columns-1 gap-4 sm:columns-2 lg:columns-3 2xl:columns-4"
+                className="columns-1 gap-3 sm:columns-2 lg:columns-3 2xl:columns-4"
               >
                 {filteredSkills.map((skill, index) => (
                   <SkillCard

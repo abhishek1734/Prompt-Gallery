@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import type { SkillWithAuthor } from "@/lib/skills";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
+import { useSettings } from "@/components/SettingsProvider";
 
 interface SkillCardProps {
   skill: SkillWithAuthor;
@@ -51,6 +52,7 @@ async function copyText(text: string): Promise<boolean> {
 
 export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
   const [copied, setCopied] = useState(false);
+  const { showCardLabels } = useSettings();
 
   async function handleCopy() {
     const ok = await copyText(skill.instructions);
@@ -77,7 +79,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
         delay: Math.min((index % 4) * 0.05, 0.16),
         ease: [0.22, 1, 0.36, 1],
       }}
-      className="skill-card group mb-4 break-inside-avoid"
+      className="skill-card group mb-3 break-inside-avoid"
     >
       <div
         className={`relative overflow-hidden rounded-[12px] bg-[#050A03] ${getCardAspectClass(skill.slug)}`}
@@ -87,7 +89,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
           aria-label={`View ${skill.title}`}
           className="relative block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
         >
-          {/* Uploaded media or generated silk cover art (small card: pill + bold title only) */}
+          {/* Uploaded media or generated silk cover art */}
           {skill.preview_type === "video" && skill.preview_url ? (
             <video
               src={skill.preview_url}
@@ -122,7 +124,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
             onClick={() => handleAuthAction("Like")}
             aria-label={`Like ${skill.title}`}
             title="Like"
-            className="pressable inline-flex h-8 items-center gap-1 rounded-full bg-background/95 px-2.5 text-[12px] font-medium text-foreground backdrop-blur-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="pressable inline-flex h-8 items-center gap-1 rounded-[10px] bg-background/95 px-2.5 text-[12px] font-medium text-foreground backdrop-blur-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <Heart size={14} strokeWidth={1.75} aria-hidden="true" />
             <span className="tabular-nums">{skill.like_count}</span>
@@ -133,7 +135,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
             onClick={() => handleAuthAction("Save")}
             aria-label={`Save ${skill.title}`}
             title="Save"
-            className="pressable inline-flex h-8 w-8 items-center justify-center rounded-full bg-background/95 text-foreground backdrop-blur-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="pressable inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-background/95 text-foreground backdrop-blur-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -143,7 +145,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
             onClick={handleCopy}
             aria-label={`Copy ${skill.title} skill`}
             title={copied ? "Copied" : "Copy skill"}
-            className="btn-primary inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {copied ? (
               <Check size={13} strokeWidth={2.25} aria-hidden="true" />
@@ -155,26 +157,28 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
         </div>
       </div>
 
-      {/* Metadata below card (no description on cards) */}
-      <div className="px-0.5 pt-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <Link
-            href={`/skills/${skill.slug}`}
-            className="truncate text-[14px] font-medium leading-snug text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {skill.title}
-          </Link>
-          {skill.is_sample && (
-            <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
-              Sample
-            </span>
-          )}
+      {/* Hidden by default; enabled manually by users in Settings */}
+      {showCardLabels && (
+        <div className="px-0.5 pt-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <Link
+              href={`/skills/${skill.slug}`}
+              className="truncate text-[14px] font-medium leading-snug text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {skill.title}
+            </Link>
+            {skill.is_sample && (
+              <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
+                Sample
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex items-center justify-between gap-2 text-[13px] text-muted">
+            <span className="truncate">{skill.category}</span>
+            <span className="truncate">{skill.author.name}</span>
+          </div>
         </div>
-        <div className="mt-0.5 flex items-center justify-between gap-2 text-[13px] text-muted">
-          <span className="truncate">{skill.category}</span>
-          <span className="truncate">{skill.author.name}</span>
-        </div>
-      </div>
+      )}
     </motion.article>
   );
 }

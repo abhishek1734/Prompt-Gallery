@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
+import { SettingsProvider } from "@/components/SettingsProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,7 +42,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-full bg-background text-foreground font-sans">
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <SettingsProvider>{children}</SettingsProvider>
+        </MotionProvider>
       </body>
     </html>
   );

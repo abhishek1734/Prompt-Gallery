@@ -36,7 +36,7 @@ export default function AboutPage() {
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
                 href="/"
-                className="btn-primary inline-flex items-center rounded-full px-4 py-2 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="btn-primary inline-flex items-center px-4 py-2 text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 Browse skills
               </Link>
