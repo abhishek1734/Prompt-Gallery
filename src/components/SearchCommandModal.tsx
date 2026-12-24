@@ -318,7 +318,7 @@ export function SearchCommandModal({
         );
         return;
       }
-      if (e.key === "Enter" && entries[safeIndex]) {
+      if (e.key === "Enter" && !e.repeat && !smartLoading && entries[safeIndex]) {
         e.preventDefault();
         entries[safeIndex].run();
       }
@@ -326,7 +326,7 @@ export function SearchCommandModal({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, entries, safeIndex]);
+  }, [open, onClose, entries, safeIndex, smartLoading]);
 
   const trimmedQuery = search.trim();
   const webLinks = smartResult?.webSearchLinks ?? {

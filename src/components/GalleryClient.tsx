@@ -747,9 +747,12 @@ export function GalleryClient({
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && query.trim().length >= 2) {
+                    if (e.key === "Enter") {
                       e.preventDefault();
-                      setCommandOpen(true);
+                      e.stopPropagation();
+                      updateUrl({ nextQuery: query });
+                      (e.currentTarget as HTMLInputElement).blur();
+                      window.scrollTo({ top: 0, behavior: "smooth" });
                     }
                   }}
                   placeholder="Search skills"
