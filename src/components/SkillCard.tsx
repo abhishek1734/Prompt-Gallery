@@ -184,24 +184,35 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
           )}
         </Link>
 
-        {/* Round creator profile image at bottom-left inside card */}
+        {/* Round creator profile image + skill name (shown on hover) at bottom-left */}
         <div
-          title={creator.label}
-          className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-white/30 backdrop-blur-xs"
+          className={`pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex items-center gap-2 ${
+            cardAgents.length > 0
+              ? "max-w-[calc(100%-132px)]"
+              : "max-w-[calc(100%-20px)]"
+          }`}
         >
-          {creator.avatarUrl && !avatarFailed ? (
-            <img
-              src={creator.avatarUrl}
-              alt={creator.label}
-              width={28}
-              height={28}
-              loading="lazy"
-              onError={() => setAvatarFailed(true)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span aria-hidden="true">{creator.initial}</span>
-          )}
+          <div
+            title={creator.label}
+            className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-white/30 backdrop-blur-xs"
+          >
+            {creator.avatarUrl && !avatarFailed ? (
+              <img
+                src={creator.avatarUrl}
+                alt={creator.label}
+                width={28}
+                height={28}
+                loading="lazy"
+                onError={() => setAvatarFailed(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span aria-hidden="true">{creator.initial}</span>
+            )}
+          </div>
+          <span className="min-w-0 truncate rounded-full bg-background/90 px-2.5 py-1 text-[12px] font-medium text-foreground opacity-0 shadow-xs ring-1 ring-white/20 backdrop-blur-xs transition-all duration-200 -translate-x-1 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100">
+            {skill.title}
+          </span>
         </div>
 
         {/* Agent compatibility badges at bottom-right inside card */}
