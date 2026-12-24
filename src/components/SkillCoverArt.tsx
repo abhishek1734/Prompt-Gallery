@@ -10,59 +10,59 @@ interface CoverPalette {
 }
 
 const COVER_PALETTES: CoverPalette[] = [
-  // Obsidian (pure charcoal)
+  // Alabaster (warm neutral paper)
   {
-    name: "obsidian",
-    base: "#0E0E10",
-    deep: "#1E1E22",
-    mid: "#3A3A40",
-    glow: "#686870",
-    accent: "#D4D4D8",
+    name: "alabaster",
+    base: "#F5F5F4",
+    deep: "#EBEBE8",
+    mid: "#DFDFDB",
+    glow: "#FFFFFF",
+    accent: "#52525B",
   },
-  // Cool Graphite (subtle steel undertone)
+  // Cool Mist (soft steel-grey)
   {
-    name: "graphite",
-    base: "#0C0F14",
-    deep: "#1B2029",
-    mid: "#333C4A",
-    glow: "#5E6B7E",
-    accent: "#CBD5E1",
+    name: "mist",
+    base: "#F1F4F8",
+    deep: "#E5EBF2",
+    mid: "#D8E0EA",
+    glow: "#FFFFFF",
+    accent: "#475569",
   },
-  // Warm Stone (subtle sand/taupe undertone)
+  // Warm Linen (light sand/stone)
   {
-    name: "stone",
-    base: "#12100E",
-    deep: "#24201C",
-    mid: "#403932",
-    glow: "#70655B",
-    accent: "#DDD6CE",
+    name: "linen",
+    base: "#F6F3EE",
+    deep: "#ECE6DD",
+    mid: "#E1D9CD",
+    glow: "#FFFCF8",
+    accent: "#5C5349",
   },
-  // Ash Zinc (soft silver-grey)
+  // Soft Zinc (crisp neutral silver)
   {
     name: "zinc",
-    base: "#111113",
-    deep: "#232327",
-    mid: "#3E3E45",
-    glow: "#6E6E78",
-    accent: "#DCDCE0",
+    base: "#F4F4F6",
+    deep: "#E9E9ED",
+    mid: "#DCDCE3",
+    glow: "#FFFFFF",
+    accent: "#52525B",
   },
-  // Muted Pewter (faint cool sage-grey)
+  // Pale Sage Grey (faint cool neutral)
   {
-    name: "pewter",
-    base: "#0E1110",
-    deep: "#1D2321",
-    mid: "#343E3B",
-    glow: "#5F6E6A",
-    accent: "#CDD6D3",
+    name: "sage",
+    base: "#F1F4F2",
+    deep: "#E4EAE6",
+    mid: "#D7DFDA",
+    glow: "#FAFDFB",
+    accent: "#485650",
   },
-  // Soft Ink (quiet slate-neutral)
+  // Cloud Slate (quiet cool-ivory)
   {
-    name: "ink",
-    base: "#0D0E12",
-    deep: "#1C1F28",
-    mid: "#323747",
-    glow: "#5B6278",
-    accent: "#CED3E0",
+    name: "cloud",
+    base: "#F2F3F7",
+    deep: "#E6E8F0",
+    mid: "#D8DCE8",
+    glow: "#FFFFFF",
+    accent: "#4A5068",
   },
 ];
 
@@ -233,13 +233,13 @@ export function SkillCoverArt({
 
   return (
     <div
-      className="skill-preview relative h-full w-full overflow-hidden select-none ring-1 ring-inset ring-white/10"
+      className="skill-preview relative h-full w-full overflow-hidden select-none ring-1 ring-inset ring-black/[0.06]"
       style={{
         backgroundColor: palette.base,
         containerType: "inline-size",
       }}
     >
-      {/* GPU-friendly layered mesh gradient */}
+      {/* GPU-friendly layered light mesh gradient */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -250,10 +250,10 @@ export function SkillCoverArt({
 
       {/* Subtle architectural dot grid for tactile depth */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.14]"
+        className="pointer-events-none absolute inset-0 opacity-[0.22]"
         style={{
           backgroundImage:
-            "radial-gradient(rgba(255,255,255,0.45) 0.75px, transparent 0.75px)",
+            "radial-gradient(rgba(17,17,17,0.22) 0.75px, transparent 0.75px)",
           backgroundSize: "18px 18px",
           maskImage:
             "radial-gradient(ellipse 85% 75% at 50% 45%, rgba(0,0,0,0.85) 0%, transparent 100%)",
@@ -263,28 +263,18 @@ export function SkillCoverArt({
         aria-hidden="true"
       />
 
-      {/* Soft top edge highlight for glass polish */}
+      {/* Soft top specular highlight */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/80 to-transparent"
         aria-hidden="true"
       />
 
-      {/* Fine film grain */}
+      {/* Fine paper grain */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.18] mix-blend-overlay"
+        className="pointer-events-none absolute inset-0 opacity-[0.09] mix-blend-multiply"
         style={{
           backgroundImage: `url("${NOISE_SVG_DATA_URI}")`,
           backgroundSize: "180px 180px",
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Gentle center vignette so white type pops cleanly without crushing colors */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 78% 60% at 50% 48%, rgba(5, 8, 12, 0.28) 0%, transparent 72%)",
         }}
         aria-hidden="true"
       />
@@ -297,7 +287,7 @@ export function SkillCoverArt({
             : "px-5 pt-10 pb-12 sm:px-6"
         }`}
       >
-        {/* Small "{Category} Skill /" eyebrow in accent color */}
+        {/* Small "{Category} Skill /" eyebrow in subtle neutral accent */}
         <span
           className="text-[11px] font-semibold tracking-[0.04em] sm:text-[12px]"
           style={{ color: palette.accent }}
@@ -305,9 +295,9 @@ export function SkillCoverArt({
           {category} Skill /
         </span>
 
-        {/* Bold white name scaled to fit cleanly */}
+        {/* Bold dark ink title scaled to fit cleanly */}
         <span
-          className={`mt-1.5 block max-w-full break-words font-bold leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.38)] ${
+          className={`mt-1.5 block max-w-full break-words font-bold leading-[1.08] tracking-[-0.03em] text-[#141518] ${
             isDetail ? "line-clamp-2 sm:mt-2" : "line-clamp-3"
           }`}
           style={{ fontSize: getTitleFontSize(displayTitle, size) }}
@@ -317,14 +307,14 @@ export function SkillCoverArt({
 
         {/* Detail view: one-line description */}
         {isDetail && shortDesc && (
-          <p className="mt-2.5 max-w-[85%] truncate text-[13.5px] font-normal leading-relaxed text-white/75 sm:text-[14.5px]">
+          <p className="mt-2.5 max-w-[85%] truncate text-[13.5px] font-normal leading-relaxed text-[#4A4F5C] sm:text-[14.5px]">
             {shortDesc}
           </p>
         )}
 
         {/* Detail view subtle author line */}
         {isDetail && (
-          <p className="mt-3 text-[12px] font-medium text-white/60">
+          <p className="mt-3 text-[12px] font-medium text-[#6B7180]">
             {authorName ? `by ${authorName}` : "by Skills Gallery"}
           </p>
         )}

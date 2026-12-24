@@ -148,7 +148,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
       className="skill-card group mb-3 break-inside-avoid"
     >
       <div
-        className={`relative overflow-hidden rounded-[12px] bg-[#050A03] ${getCardAspectClass(skill.slug)}`}
+        className={`relative overflow-hidden rounded-[12px] bg-surface ${getCardAspectClass(skill.slug)}`}
       >
         <Link
           href={`/skills/${skill.slug}`}

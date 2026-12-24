@@ -131,6 +131,16 @@ const PERIOD_MS: Record<TrendingPeriod, number> = {
   month: 30 * 24 * 60 * 60 * 1000,
 };
 
+const CATEGORY_SUBTITLES: Record<SkillCategory | "All", string> = {
+  All: "Curated AI skills and workflows across every agent.",
+  Writing: "Sharp prompts and workflows for clear, natural writing.",
+  Coding: "Reusable skills for reviews, debugging, and shipping code.",
+  Design: "The best AI skills for UI, motion, and visual systems.",
+  Research: "Structured skills for synthesis, audits, and deep dives.",
+  Marketing: "Copy, launch, and growth skills built for AI agents.",
+  Productivity: "Automations and routines to clear your week faster.",
+};
+
 export function GalleryClient({
   skills: initialSkills,
   loadError,
@@ -162,45 +172,14 @@ export function GalleryClient({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [isScrolling, setIsScrolling] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
-  const scrollStopTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadingRef = useRef(false);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setNowMs(Date.now()));
     return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
-    function onScroll() {
-      if (window.scrollY <= 64) {
-        setIsScrolling(false);
-        if (scrollStopTimerRef.current) {
-          window.clearTimeout(scrollStopTimerRef.current);
-          scrollStopTimerRef.current = null;
-        }
-        return;
-      }
-
-      setIsScrolling(true);
-      if (scrollStopTimerRef.current) {
-        window.clearTimeout(scrollStopTimerRef.current);
-      }
-      scrollStopTimerRef.current = window.setTimeout(() => {
-        setIsScrolling(false);
-      }, 180);
-    }
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (scrollStopTimerRef.current) {
-        window.clearTimeout(scrollStopTimerRef.current);
-      }
-    };
   }, []);
 
   const { user, profile, loading: authLoading, openAuthDialog, signOut } =
@@ -549,14 +528,20 @@ export function GalleryClient({
       />
 
       <main className="min-h-screen lg:pl-[268px]">
-        {/* Sticky top bar at z-30: smoothly hides while scrolling, slides back in when stopped */}
-        <div
-          className={`sticky top-14 z-30 border-b border-border bg-background/95 backdrop-blur-md transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform lg:top-0 lg:h-16 ${
-            isScrolling && !userMenuOpen && !filtersOpen && !commandOpen
-              ? "pointer-events-none -translate-y-full opacity-0"
-              : "translate-y-0 opacity-100"
-          }`}
-        >
+        {/* Non-sticky page heading & short subtitle (scrolls away naturally) */}
+        <header className="px-4 pt-5 pb-1 sm:px-6 lg:px-6 lg:pt-6">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-[20px] font-semibold tracking-tight text-foreground sm:text-[22px]">
+              {category === "All" ? "All skills" : category}
+            </h1>
+            <p className="text-[14px] text-muted sm:text-[15px]">
+              {CATEGORY_SUBTITLES[category]}
+            </p>
+          </div>
+        </header>
+
+        {/* Fixed pills & search bar (stays pinned while scrolling) */}
+        <div className="sticky top-14 z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 lg:h-16">
           <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-6 lg:py-0">
             <div
               role="tablist"
