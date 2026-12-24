@@ -87,6 +87,9 @@ export interface Skill {
   needs_mcp?: boolean;
   catalog_source?: string;
   last_synced_at?: string | null;
+  generated_guide?: string | null;
+  generated_guide_source_url?: string | null;
+  generated_guide_at?: string | null;
 }
 
 export interface Like {

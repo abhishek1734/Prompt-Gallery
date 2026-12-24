@@ -154,7 +154,11 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
     skill.source_url?.match(/github\.com\/([^/?#]+\/[^/?#]+)/i)?.[1] ||
     null;
   const installGuide = repoForGuide
-    ? await getGitHubInstallGuide(repoForGuide)
+    ? await getGitHubInstallGuide(repoForGuide, {
+        skillId: skill.id,
+        cachedGuide: skill.generated_guide,
+        cachedSourceUrl: skill.generated_guide_source_url,
+      })
     : null;
 
   const trimmedInstructions = (skill.instructions ?? "").trim();
