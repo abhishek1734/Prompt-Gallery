@@ -1,13 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Search } from "lucide-react";
+import { Bookmark, FilePlus2, LogOut, Search, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import type { SkillWithAuthor } from "@/lib/skills";
 import { Sidebar } from "@/components/Sidebar";
 import { SkillCard } from "@/components/SkillCard";
+import { useAuth } from "@/components/AuthProvider";
+import { MenuModal, type MenuModalItem } from "@/components/MenuModal";
 
 interface GalleryClientProps {
   skills: SkillWithAuthor[];
@@ -43,10 +45,13 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
   const [loadingMore, setLoadingMore] = useState(false);
 
   const [notice, setNotice] = useState<string | null>(null);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const noticeTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const loadingRef = useRef(false);
+
+  const { user, profile, loading: authLoading, openAuthDialog, signOut } = useAuth();
 
   function showNotice(message: string) {
     setNotice(message);
@@ -298,15 +303,90 @@ export function GalleryClient({ skills: initialSkills, loadError }: GalleryClien
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  showNotice("Google and GitHub sign-in arrive in Phase 5.")
-                }
-                className="btn-primary shrink-0 px-4 py-1.5 text-[13.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                Sign up
-              </button>
+              {authLoading ? (
+                <div className="h-[34px] w-[76px] shrink-0 rounded-[12px] bg-surface" />
+              ) : user ? (
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setUserMenuOpen((prev) => !prev)}
+                    aria-label="Account menu"
+                    aria-haspopup="menu"
+                    aria-expanded={userMenuOpen}
+                    className="btn-secondary inline-flex items-center gap-2 px-2.5 py-1 text-[13.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    {profile?.avatar ? (
+                      <img
+                        src={profile.avatar}
+                        alt={profile.name || "Account"}
+                        width={22}
+                        height={22}
+                        className="h-[22px] w-[22px] rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-white">
+                        {(profile?.name || user.email || "U").charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="hidden max-w-[110px] truncate sm:inline">
+                      {profile?.name || user.email?.split("@")[0] || "Account"}
+                    </span>
+                  </button>
+
+                  <MenuModal
+                    open={userMenuOpen}
+                    onClose={() => setUserMenuOpen(false)}
+                    align="right"
+                    items={[
+                      {
+                        id: "library",
+                        label: "Library",
+                        icon: <Bookmark size={16} strokeWidth={1.75} aria-hidden="true" />,
+                        onSelect: () => showNotice("Library opens in Phase 6."),
+                      },
+                      {
+                        id: "submit",
+                        label: "Submit a skill",
+                        icon: <FilePlus2 size={16} strokeWidth={1.75} aria-hidden="true" />,
+                        onSelect: () => showNotice("Submissions open in Phase 7."),
+                      },
+                      ...(profile?.role === "admin"
+                        ? [
+                            {
+                              id: "admin",
+                              label: "Review queue",
+                              icon: (
+                                <ShieldCheck
+                                  size={16}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              ),
+                              onSelect: () => showNotice("Admin queue opens in Phase 7."),
+                            },
+                          ]
+                        : []),
+                      {
+                        id: "sign-out",
+                        label: "Sign out",
+                        icon: <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />,
+                        dividerAbove: true,
+                        onSelect: () => {
+                          void signOut().then(() => showNotice("Signed out."));
+                        },
+                      },
+                    ] satisfies MenuModalItem[]}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openAuthDialog()}
+                  className="btn-primary shrink-0 px-4 py-1.5 text-[13.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Sign up
+                </button>
+              )}
             </div>
           </div>
         </div>
