@@ -8,6 +8,7 @@ import {
   LogOut,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -18,14 +19,29 @@ import { SkillCard } from "@/components/SkillCard";
 import { useAuth } from "@/components/AuthProvider";
 import { MenuModal, type MenuModalItem } from "@/components/MenuModal";
 import { SearchCommandModal } from "@/components/SearchCommandModal";
+import { AgentIcon } from "@/components/AgentIcon";
+import {
+  AGENT_SHORT_LABELS,
+  COMPATIBILITY_LABELS,
+  parseAgentParam,
+  SUPPORTED_AGENTS,
+  type CompatibilityStatus,
+  type SupportedAgent,
+} from "@/lib/agents";
+import { isPermissiveLicense } from "@/lib/ingest/compatibility";
 
 interface GalleryClientProps {
   skills: SkillWithAuthor[];
   loadError: string | null;
 }
 
-type FeedSort = "latest" | "trending";
+type FeedSort = "newest" | "installs" | "stars" | "trending";
 type TrendingPeriod = "day" | "week" | "month";
+type CompatFilter = "all" | CompatibilityStatus;
+type LicenseFilter = "all" | "permissive" | "mit" | "apache-2.0" | "bsd" | "unknown";
+type AuditFilter = "all" | "pass" | "warn" | "fail" | "unknown";
+type ReqFilter = "all" | "scripts" | "mcp" | "none";
+type UpdatedFilter = "all" | "7d" | "30d" | "90d";
 
 const PAGE_SIZE = 12;
 
@@ -37,12 +53,67 @@ function parseCategory(value: string | null): SkillCategory | "All" {
 }
 
 function parseSort(value: string | null): FeedSort {
-  return value === "trending" ? "trending" : "latest";
+  if (
+    value === "trending" ||
+    value === "installs" ||
+    value === "stars" ||
+    value === "newest"
+  ) {
+    return value;
+  }
+  return "newest";
 }
 
 function parsePeriod(value: string | null): TrendingPeriod {
   if (value === "day" || value === "week" || value === "month") return value;
   return "week";
+}
+
+function parseCompatFilter(value: string | null): CompatFilter {
+  if (
+    value === "confirmed" ||
+    value === "likely" ||
+    value === "needs_changes" ||
+    value === "unknown"
+  ) {
+    return value;
+  }
+  return "all";
+}
+
+function parseLicenseFilter(value: string | null): LicenseFilter {
+  if (
+    value === "permissive" ||
+    value === "mit" ||
+    value === "apache-2.0" ||
+    value === "bsd" ||
+    value === "unknown"
+  ) {
+    return value;
+  }
+  return "all";
+}
+
+function parseAuditFilter(value: string | null): AuditFilter {
+  if (
+    value === "pass" ||
+    value === "warn" ||
+    value === "fail" ||
+    value === "unknown"
+  ) {
+    return value;
+  }
+  return "all";
+}
+
+function parseReqFilter(value: string | null): ReqFilter {
+  if (value === "scripts" || value === "mcp" || value === "none") return value;
+  return "all";
+}
+
+function parseUpdatedFilter(value: string | null): UpdatedFilter {
+  if (value === "7d" || value === "30d" || value === "90d") return value;
+  return "all";
 }
 
 function formatPillLabel(value: string): string {
@@ -68,6 +139,12 @@ export function GalleryClient({
   const subTag = searchParams.get("tag") ?? "All";
   const sort = parseSort(searchParams.get("sort"));
   const period = parsePeriod(searchParams.get("period"));
+  const selectedAgents = parseAgentParam(searchParams.get("agents"));
+  const compatFilter = parseCompatFilter(searchParams.get("compat"));
+  const licenseFilter = parseLicenseFilter(searchParams.get("license"));
+  const auditFilter = parseAuditFilter(searchParams.get("audit"));
+  const reqFilter = parseReqFilter(searchParams.get("req"));
+  const updatedFilter = parseUpdatedFilter(searchParams.get("updated"));
   const query = searchParams.get("q") ?? "";
 
   const [items, setItems] = useState<SkillWithAuthor[]>(initialSkills);
@@ -77,6 +154,7 @@ export function GalleryClient({
   const [notice, setNotice] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -106,21 +184,43 @@ export function GalleryClient({
     nextTag?: string;
     nextSort?: FeedSort;
     nextPeriod?: TrendingPeriod;
+    nextAgents?: SupportedAgent[];
+    nextCompat?: CompatFilter;
+    nextLicense?: LicenseFilter;
+    nextAudit?: AuditFilter;
+    nextReq?: ReqFilter;
+    nextUpdated?: UpdatedFilter;
   }) {
     const nextCat = opts.nextCategory ?? category;
     const nextQ = opts.nextQuery ?? query;
     const nextTag = opts.nextTag ?? subTag;
     const nextSort = opts.nextSort ?? sort;
     const nextPeriod = opts.nextPeriod ?? period;
+    const nextAgents = opts.nextAgents ?? selectedAgents;
+    const nextCompat = opts.nextCompat ?? compatFilter;
+    const nextLicense = opts.nextLicense ?? licenseFilter;
+    const nextAudit = opts.nextAudit ?? auditFilter;
+    const nextReq = opts.nextReq ?? reqFilter;
+    const nextUpdated = opts.nextUpdated ?? updatedFilter;
 
     const params = new URLSearchParams();
     if (nextCat !== "All") {
       params.set("category", nextCat);
       if (nextTag !== "All") params.set("tag", nextTag);
-    } else if (nextSort === "trending") {
-      params.set("sort", "trending");
-      params.set("period", nextPeriod);
     }
+    if (nextSort !== "newest") {
+      params.set("sort", nextSort);
+      if (nextSort === "trending") {
+        params.set("period", nextPeriod);
+      }
+    }
+
+    if (nextAgents.length > 0) params.set("agents", nextAgents.join(","));
+    if (nextCompat !== "all") params.set("compat", nextCompat);
+    if (nextLicense !== "all") params.set("license", nextLicense);
+    if (nextAudit !== "all") params.set("audit", nextAudit);
+    if (nextReq !== "all") params.set("req", nextReq);
+    if (nextUpdated !== "all") params.set("updated", nextUpdated);
 
     const trimmed = nextQ.trim();
     if (trimmed) params.set("q", trimmed);
@@ -129,7 +229,7 @@ export function GalleryClient({
   }
 
   function handleSelectCategory(nextCategory: SkillCategory | "All") {
-    updateUrl({ nextCategory, nextTag: "All", nextSort: "latest" });
+    updateUrl({ nextCategory, nextTag: "All" });
   }
 
   function handleSelectSubTag(nextTag: string) {
@@ -137,11 +237,23 @@ export function GalleryClient({
   }
 
   function handleSelectSort(nextSort: FeedSort) {
-    updateUrl({ nextCategory: "All", nextSort, nextPeriod: period });
+    updateUrl({
+      nextSort:
+        sort === nextSort && nextSort === "trending" ? "newest" : nextSort,
+      nextPeriod: period,
+    });
   }
 
   function handleSelectPeriod(nextPeriod: TrendingPeriod) {
     updateUrl({ nextCategory: "All", nextSort: "trending", nextPeriod });
+  }
+
+  function handleToggleAgent(agent: SupportedAgent) {
+    const exists = selectedAgents.includes(agent);
+    const nextAgents = exists
+      ? selectedAgents.filter((a) => a !== agent)
+      : [...selectedAgents, agent];
+    updateUrl({ nextAgents });
   }
 
   function handleQueryChange(nextQuery: string) {
@@ -153,7 +265,13 @@ export function GalleryClient({
       nextCategory: "All",
       nextQuery: "",
       nextTag: "All",
-      nextSort: "latest",
+      nextSort: "newest",
+      nextAgents: [],
+      nextCompat: "all",
+      nextLicense: "all",
+      nextAudit: "all",
+      nextReq: "all",
+      nextUpdated: "all",
     });
   }
 
@@ -265,29 +383,119 @@ export function GalleryClient({
     ) {
       return false;
     }
+    if (selectedAgents.length > 0) {
+      const compat = skill.agent_compatibility;
+      if (compat && Object.keys(compat).length > 0) {
+        const matchesCompat = selectedAgents.some((agent) => {
+          const st = compat[agent]?.status;
+          if (compatFilter !== "all") return st === compatFilter;
+          return st === "confirmed" || st === "likely";
+        });
+        if (!matchesCompat) return false;
+      } else {
+        const toolsLower = skill.compatible_tools.map((t) => t.toLowerCase());
+        const matchesAll = toolsLower.some(
+          (t) => t === "all ai agents" || t === "all"
+        );
+        if (!matchesAll) {
+          const matchesSelected = selectedAgents.some((agent) =>
+            toolsLower.includes(agent.toLowerCase())
+          );
+          if (!matchesSelected) return false;
+        }
+      }
+    } else if (compatFilter !== "all") {
+      const compat = skill.agent_compatibility;
+      if (!compat || Object.keys(compat).length === 0) {
+        if (compatFilter !== "unknown") return false;
+      } else {
+        const anyMatch = Object.values(compat).some(
+          (entry) => entry?.status === compatFilter
+        );
+        if (!anyMatch) return false;
+      }
+    }
+
+    if (licenseFilter !== "all") {
+      const lic = (skill.license ?? "").toLowerCase();
+      if (licenseFilter === "permissive") {
+        if (!skill.license_allows_full && !isPermissiveLicense(skill.license)) {
+          return false;
+        }
+      } else if (licenseFilter === "unknown") {
+        if (lic && lic !== "unknown" && lic !== "not specified") return false;
+      } else if (!lic.includes(licenseFilter)) {
+        return false;
+      }
+    }
+
+    if (auditFilter !== "all") {
+      const st = skill.audit_status ?? "unknown";
+      if (st !== auditFilter) return false;
+    }
+
+    if (reqFilter === "scripts" && !skill.needs_scripts) return false;
+    if (reqFilter === "mcp" && !skill.needs_mcp) return false;
+    if (reqFilter === "none" && (skill.needs_scripts || skill.needs_mcp)) {
+      return false;
+    }
+
+    if (updatedFilter !== "all" && nowMs !== null) {
+      const days =
+        updatedFilter === "7d" ? 7 : updatedFilter === "30d" ? 30 : 90;
+      const cutoff = nowMs - days * 24 * 60 * 60 * 1000;
+      const ts = Date.parse(skill.repo_updated_at || skill.updated_at);
+      if (!Number.isNaN(ts) && ts < cutoff) return false;
+    }
+
     if (!q) return true;
     const inTitle = skill.title.toLowerCase().includes(q);
-    const inDesc = skill.description.toLowerCase().includes(q);
+    const inDesc = (skill.summary || skill.description)
+      .toLowerCase()
+      .includes(q);
     const inTags = skill.tags.some((tag) => tag.toLowerCase().includes(q));
     return inTitle || inDesc || inTags;
   });
 
-  // When in All skills -> Trending, filter by Day / Week / Month and sort by likes desc
-  const filteredSkills =
-    category === "All" && sort === "trending"
-      ? (() => {
-          const cutoff = nowMs !== null ? nowMs - PERIOD_MS[period] : 0;
-          const inWindow =
-            nowMs !== null
-              ? baseFiltered.filter((s) => {
-                  const ts = Date.parse(s.created_at);
-                  return Number.isNaN(ts) || ts >= cutoff;
-                })
-              : baseFiltered;
-          const pool = inWindow.length > 0 ? inWindow : baseFiltered;
-          return [...pool].sort((a, b) => b.like_count - a.like_count);
-        })()
-      : baseFiltered;
+  const activeFilterCount =
+    selectedAgents.length +
+    (compatFilter !== "all" ? 1 : 0) +
+    (licenseFilter !== "all" ? 1 : 0) +
+    (auditFilter !== "all" ? 1 : 0) +
+    (reqFilter !== "all" ? 1 : 0) +
+    (updatedFilter !== "all" ? 1 : 0) +
+    (category !== "All" ? 1 : 0);
+
+  const filteredSkills = (() => {
+    if (sort === "installs") {
+      return [...baseFiltered].sort(
+        (a, b) => (b.installs ?? 0) - (a.installs ?? 0)
+      );
+    }
+    if (sort === "stars") {
+      return [...baseFiltered].sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0));
+    }
+    if (sort === "trending") {
+      const cutoff = nowMs !== null ? nowMs - PERIOD_MS[period] : 0;
+      const inWindow =
+        nowMs !== null
+          ? baseFiltered.filter((s) => {
+              const ts = Date.parse(s.created_at);
+              return Number.isNaN(ts) || ts >= cutoff;
+            })
+          : baseFiltered;
+      const pool = inWindow.length > 0 ? inWindow : baseFiltered;
+      return [...pool].sort(
+        (a, b) =>
+          (b.installs ?? 0) + b.like_count - ((a.installs ?? 0) + a.like_count)
+      );
+    }
+    return [...baseFiltered].sort(
+      (a, b) =>
+        Date.parse(b.repo_updated_at || b.created_at) -
+        Date.parse(a.repo_updated_at || a.created_at)
+    );
+  })();
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -301,31 +509,18 @@ export function GalleryClient({
       <main className="lg:pl-[224px]">
         {/* Sticky top bar at z-30 so user MenuModal always floats above card actions (z-10) */}
         <div className="sticky top-14 z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 lg:h-16">
-          <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-6 lg:py-0">
+          <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8 md:px-12 lg:px-16 lg:py-0 xl:px-[112px]">
             <div
               role="tablist"
               aria-label={
                 category === "All"
-                  ? "Browse feed or trending"
+                  ? "Trending and AI agent filters"
                   : `Filter ${category} sub-categories`
               }
-              className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0"
+              className="no-scrollbar -mx-4 flex min-w-0 items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0 sm:pb-0"
             >
               {category === "All" ? (
                 <>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={sort === "latest"}
-                    onClick={() => handleSelectSort("latest")}
-                    className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                      sort === "latest"
-                        ? "bg-chip-active-bg text-chip-active-fg"
-                        : "bg-surface text-foreground/85 hover:bg-surface-hover hover:text-foreground"
-                    }`}
-                  >
-                    Latest
-                  </button>
                   <button
                     type="button"
                     role="tab"
@@ -345,7 +540,7 @@ export function GalleryClient({
                     <div
                       role="group"
                       aria-label="Trending timeframe"
-                      className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface p-0.5"
+                      className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-surface p-0.5"
                     >
                       {(["day", "week", "month"] as const).map((p) => {
                         const active = period === p;
@@ -369,6 +564,40 @@ export function GalleryClient({
                       })}
                     </div>
                   )}
+
+                  <span
+                    aria-hidden="true"
+                    className="mx-1 h-4 w-px shrink-0 bg-border"
+                  />
+
+                  <div
+                    role="group"
+                    aria-label="Filter by AI agent"
+                    className="flex items-center gap-1.5"
+                  >
+                    {SUPPORTED_AGENTS.map((agent) => {
+                      const active = selectedAgents.includes(agent);
+                      return (
+                        <button
+                          key={agent}
+                          type="button"
+                          onClick={() => handleToggleAgent(agent)}
+                          aria-pressed={active}
+                          title={`Filter by ${agent}`}
+                          className={`pressable inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                            active
+                              ? "bg-chip-active-bg text-chip-active-fg"
+                              : "bg-surface text-foreground/85 hover:bg-surface-hover hover:text-foreground"
+                          }`}
+                        >
+                          <AgentIcon agent={agent} size={13} />
+                          <span className="hidden xl:inline">
+                            {AGENT_SHORT_LABELS[agent]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </>
               ) : (
                 subCategoryPills.map((tag) => {
@@ -422,6 +651,30 @@ export function GalleryClient({
                   </button>
                 )}
               </div>
+
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((prev) => !prev)}
+                aria-expanded={filtersOpen}
+                aria-label="Toggle filters and sort"
+                className={`btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                  filtersOpen || activeFilterCount > 0 || sort !== "newest"
+                    ? "border-primary/40 text-primary"
+                    : ""
+                }`}
+              >
+                <SlidersHorizontal
+                  size={14}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">Filters</span>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10.5px] font-semibold text-white tabular-nums">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
 
               {authLoading ? (
                 <div className="h-[34px] w-[76px] shrink-0 rounded-[12px] bg-surface" />
@@ -538,8 +791,132 @@ export function GalleryClient({
           </div>
         </div>
 
+        {/* Collapsible URL-synced filter & sort bar */}
+        {filtersOpen && (
+          <div className="border-b border-border bg-surface/60 px-4 py-3 sm:px-8 md:px-12 lg:px-16 xl:px-[112px]">
+            <div className="flex flex-wrap items-center gap-2.5 text-[12.5px]">
+              <label className="inline-flex items-center gap-1.5 text-muted">
+                <span>Sort</span>
+                <select
+                  aria-label="Sort skills"
+                  value={sort}
+                  onChange={(e) => handleSelectSort(e.target.value as FeedSort)}
+                  className="rounded-[8px] border border-border bg-background px-2.5 py-1 text-foreground"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="installs">Most installs</option>
+                  <option value="stars">Most stars</option>
+                  <option value="trending">Trending</option>
+                </select>
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 text-muted">
+                <span>Compatibility</span>
+                <select
+                  aria-label="Filter by compatibility status"
+                  value={compatFilter}
+                  onChange={(e) =>
+                    updateUrl({ nextCompat: e.target.value as CompatFilter })
+                  }
+                  className="rounded-[8px] border border-border bg-background px-2.5 py-1 text-foreground"
+                >
+                  <option value="all">Any status</option>
+                  {(Object.keys(COMPATIBILITY_LABELS) as CompatibilityStatus[]).map(
+                    (st) => (
+                      <option key={st} value={st}>
+                        {COMPATIBILITY_LABELS[st]}
+                      </option>
+                    )
+                  )}
+                </select>
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 text-muted">
+                <span>License</span>
+                <select
+                  aria-label="Filter by license"
+                  value={licenseFilter}
+                  onChange={(e) =>
+                    updateUrl({ nextLicense: e.target.value as LicenseFilter })
+                  }
+                  className="rounded-[8px] border border-border bg-background px-2.5 py-1 text-foreground"
+                >
+                  <option value="all">Any license</option>
+                  <option value="permissive">Permissive (full SKILL.md)</option>
+                  <option value="mit">MIT</option>
+                  <option value="apache-2.0">Apache-2.0</option>
+                  <option value="bsd">BSD</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 text-muted">
+                <span>Audit</span>
+                <select
+                  aria-label="Filter by audit result"
+                  value={auditFilter}
+                  onChange={(e) =>
+                    updateUrl({ nextAudit: e.target.value as AuditFilter })
+                  }
+                  className="rounded-[8px] border border-border bg-background px-2.5 py-1 text-foreground"
+                >
+                  <option value="all">Any audit</option>
+                  <option value="pass">Pass</option>
+                  <option value="warn">Warn</option>
+                  <option value="fail">Fail</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 text-muted">
+                <span>Requires</span>
+                <select
+                  aria-label="Filter by scripts or MCP requirement"
+                  value={reqFilter}
+                  onChange={(e) =>
+                    updateUrl({ nextReq: e.target.value as ReqFilter })
+                  }
+                  className="rounded-[8px] border border-border bg-background px-2.5 py-1 text-foreground"
+                >
+                  <option value="all">Anything</option>
+                  <option value="scripts">Scripts</option>
+                  <option value="mcp">MCP</option>
+                  <option value="none">Markdown only</option>
+                </select>
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 text-muted">
+                <span>Updated</span>
+                <select
+                  aria-label="Filter by last updated"
+                  value={updatedFilter}
+                  onChange={(e) =>
+                    updateUrl({ nextUpdated: e.target.value as UpdatedFilter })
+                  }
+                  className="rounded-[8px] border border-border bg-background px-2.5 py-1 text-foreground"
+                >
+                  <option value="all">Any time</option>
+                  <option value="7d">Last 7 days</option>
+                  <option value="30d">Last 30 days</option>
+                  <option value="90d">Last 90 days</option>
+                </select>
+              </label>
+
+              {(activeFilterCount > 0 || sort !== "newest") && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="pressable ml-auto rounded-full bg-background px-3 py-1 text-[12px] font-medium text-foreground ring-1 ring-border hover:bg-surface-hover"
+                >
+                  Reset all
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Gallery content with exact 12px gaps between cards */}
-        <div className="px-4 py-4 sm:px-6 lg:px-6">
+        <div className="px-4 py-4 sm:px-8 md:px-12 lg:px-16 xl:px-[112px]">
           {loadError ? (
             <div className="rounded-[12px] bg-surface px-6 py-12 text-center">
               <p className="text-[15px] font-medium text-foreground">
@@ -555,9 +932,11 @@ export function GalleryClient({
               className="rounded-[12px] bg-surface px-6 py-16 text-center"
             >
               <p className="text-[15px] text-foreground">
-                No skills match. Try another word or category.
+                No skills match. Try another word or filter.
               </p>
-              {(category !== "All" || query.trim() !== "") && (
+              {(activeFilterCount > 0 ||
+                query.trim() !== "" ||
+                sort !== "newest") && (
                 <button
                   type="button"
                   onClick={clearFilters}
@@ -603,7 +982,7 @@ export function GalleryClient({
         onClose={() => setCommandOpen(false)}
         skills={items}
         initialQuery={query}
-        onSelectAll={() => handleSelectSort("latest")}
+        onSelectAll={() => handleSelectSort("newest")}
         onSelectTrending={() => handleSelectSort("trending")}
       />
 

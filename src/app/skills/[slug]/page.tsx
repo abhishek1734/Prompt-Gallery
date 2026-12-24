@@ -1,4 +1,13 @@
-import { ArrowUpRight, ChevronLeft } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronLeft,
+  Download,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+  Star,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -8,9 +17,38 @@ import { SkillActions } from "@/components/SkillActions";
 import { SaveSkillButton } from "@/components/SaveSkillButton";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
 import { FadeIn } from "@/components/FadeIn";
+import { AgentIcon } from "@/components/AgentIcon";
+import {
+  COMPATIBILITY_LABELS,
+  SUPPORTED_AGENTS,
+  type CompatibilityStatus,
+} from "@/lib/agents";
+import {
+  buildExcerpt,
+  classifyAgentCompatibility,
+  isPermissiveLicense,
+} from "@/lib/ingest/compatibility";
 
 interface SkillDetailPageProps {
   params: Promise<{ slug: string }>;
+}
+
+const STATUS_BADGE_CLASS: Record<CompatibilityStatus, string> = {
+  confirmed: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+  likely: "bg-primary/10 text-primary",
+  needs_changes: "bg-amber-500/12 text-amber-700 dark:text-amber-300",
+  unknown: "bg-surface text-muted",
+};
+
+function formatDateLabel(iso: string | null | undefined): string {
+  if (!iso) return "Not specified";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Not specified";
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 function DetailFallback() {
@@ -50,6 +88,30 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
     notFound();
   }
 
+  const authorDisplay = skill.author_name || skill.author.name;
+  const summaryText = skill.summary || skill.description;
+  const useCases = skill.use_cases ?? [];
+  const requirements = skill.requirements ?? [];
+  const allowsFull =
+    skill.license_allows_full === true || isPermissiveLicense(skill.license);
+  const displayedInstructions = allowsFull
+    ? skill.instructions
+    : buildExcerpt(skill.instructions, 420);
+  const compatibilityMap =
+    skill.agent_compatibility &&
+    Object.keys(skill.agent_compatibility).length > 0
+      ? skill.agent_compatibility
+      : classifyAgentCompatibility({
+          rawMarkdown: skill.instructions,
+          description: skill.description,
+          declaredTools: skill.compatible_tools,
+        });
+  const auditStatus = skill.audit_status ?? "unknown";
+  const auditDetails = skill.audit_details ?? [];
+  const lastUpdatedLabel = formatDateLabel(
+    skill.repo_updated_at || skill.updated_at
+  );
+
   return (
     <PageShell activeCategory={skill.category} activePage="detail">
       <div className="px-4 py-6 sm:px-8 md:px-12 lg:px-16 lg:py-8 xl:px-[112px]">
@@ -63,7 +125,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
 
         {/* 4-column layout: 3 columns content LEFT (~70–75%), 1 column details RIGHT (~25–30%) */}
         <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-4 lg:gap-10">
-          {/* Left 3 columns: Silk cover preview, Save/Visit Repo bar, Instructions, Example output */}
+          {/* Left 3 columns: Silk cover preview, Summary/Use cases/Requirements, Compatibility, Instructions */}
           <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-3">
             {/* Preview frame matching cover-silk reference */}
             <div className="space-y-3">
@@ -86,8 +148,8 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   <SkillCoverArt
                     title={skill.title}
                     slug={skill.slug}
-                    description={skill.description}
-                    authorName={skill.author.name}
+                    description={summaryText}
+                    authorName={authorDisplay}
                     category={skill.category}
                     size="detail"
                   />
@@ -104,16 +166,125 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
               </div>
             </div>
 
-            {/* Instructions */}
-            <section aria-labelledby="instructions-heading">
+            {/* Curation overview: summary, use cases, requirements */}
+            <section aria-labelledby="overview-heading" className="space-y-5">
+              <div>
+                <h2
+                  id="overview-heading"
+                  className="text-[16px] font-medium text-foreground"
+                >
+                  Summary
+                </h2>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-foreground/90">
+                  {summaryText}
+                </p>
+              </div>
+
+              {(useCases.length > 0 || requirements.length > 0) && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {useCases.length > 0 && (
+                    <div className="rounded-[12px] bg-surface p-4">
+                      <h3 className="text-[13px] font-medium text-foreground">
+                        Use cases
+                      </h3>
+                      <ul className="mt-2 space-y-1.5 text-[13.5px] text-muted">
+                        {useCases.map((item) => (
+                          <li key={item} className="flex items-start gap-2">
+                            <CheckCircle2
+                              size={14}
+                              strokeWidth={1.75}
+                              className="mt-0.5 shrink-0 text-primary"
+                              aria-hidden="true"
+                            />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {requirements.length > 0 && (
+                    <div className="rounded-[12px] bg-surface p-4">
+                      <h3 className="text-[13px] font-medium text-foreground">
+                        Requirements
+                      </h3>
+                      <ul className="mt-2 space-y-1.5 text-[13.5px] text-muted">
+                        {requirements.map((req) => (
+                          <li key={req} className="flex items-start gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                            />
+                            <span>{req}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* Per-agent compatibility matrix */}
+            <section aria-labelledby="compatibility-heading">
               <h2
-                id="instructions-heading"
+                id="compatibility-heading"
                 className="text-[16px] font-medium text-foreground"
               >
-                Instructions
+                Agent compatibility
               </h2>
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {SUPPORTED_AGENTS.map((agent) => {
+                  const entry = compatibilityMap[agent] ?? {
+                    status: "unknown" as CompatibilityStatus,
+                    reason: "Not enough information.",
+                  };
+                  return (
+                    <div
+                      key={agent}
+                      className="flex items-start justify-between gap-3 rounded-[12px] border border-border bg-background p-3.5"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-surface text-foreground">
+                          <AgentIcon agent={agent} size={14} />
+                        </span>
+                        <div>
+                          <p className="text-[13.5px] font-medium text-foreground">
+                            {agent}
+                          </p>
+                          <p className="mt-0.5 text-[12.5px] leading-snug text-muted">
+                            {entry.reason}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${STATUS_BADGE_CLASS[entry.status]}`}
+                      >
+                        {COMPATIBILITY_LABELS[entry.status]}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Instructions (full SKILL.md only when license allows, otherwise excerpt) */}
+            <section aria-labelledby="instructions-heading">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="instructions-heading"
+                  className="text-[16px] font-medium text-foreground"
+                >
+                  {allowsFull ? "SKILL.md" : "Excerpt"}
+                </h2>
+                <span className="text-[12px] text-muted">
+                  {allowsFull
+                    ? `Full instructions shown under ${skill.license || "permissive"} license (attributed to ${authorDisplay})`
+                    : "Short excerpt shown — check original source for full SKILL.md"}
+                </span>
+              </div>
               <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground sm:p-6">
-                {skill.instructions}
+                {displayedInstructions}
               </pre>
             </section>
 
@@ -155,42 +326,100 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   {skill.title}
                 </h1>
                 <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">
-                  {skill.description}
+                  {summaryText}
                 </p>
               </div>
 
-              <SkillActions
-                title={skill.title}
-                slug={skill.slug}
-                instructions={skill.instructions}
-              />
+              {allowsFull && (
+                <SkillActions
+                  title={skill.title}
+                  slug={skill.slug}
+                  instructions={skill.instructions}
+                />
+              )}
 
-              <dl className="space-y-4 border-t border-border pt-5 text-[14px]">
+              <dl className="space-y-3.5 border-t border-border pt-5 text-[14px]">
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Author</dt>
-                  <dd className="text-right text-foreground">{skill.author.name}</dd>
+                  <dd className="text-right text-foreground">{authorDisplay}</dd>
                 </div>
 
                 <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-[12px] font-medium text-muted">Likes</dt>
-                  <dd className="tabular-nums text-foreground">{skill.like_count}</dd>
+                  <dt className="text-[12px] font-medium text-muted">Stars</dt>
+                  <dd className="inline-flex items-center gap-1 tabular-nums text-foreground">
+                    <Star size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{(skill.stars ?? 0).toLocaleString()}</span>
+                  </dd>
                 </div>
 
                 <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-[12px] font-medium text-muted">Tools</dt>
+                  <dt className="text-[12px] font-medium text-muted">Installs</dt>
+                  <dd className="inline-flex items-center gap-1 tabular-nums text-foreground">
+                    <Download size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{(skill.installs ?? 0).toLocaleString()}</span>
+                  </dd>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-[12px] font-medium text-muted">
+                    Last updated
+                  </dt>
                   <dd className="text-right text-foreground">
-                    {skill.compatible_tools.length > 0
-                      ? skill.compatible_tools.join(", ")
-                      : "All AI Agents"}
+                    {lastUpdatedLabel}
                   </dd>
                 </div>
 
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">License</dt>
                   <dd className="text-right text-foreground">
-                    {skill.license || "Not specified"}
+                    {skill.license || "Unknown"}
                   </dd>
                 </div>
+
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-[12px] font-medium text-muted">Audit</dt>
+                  <dd className="inline-flex items-center gap-1.5 text-right text-foreground">
+                    {auditStatus === "pass" ? (
+                      <ShieldCheck
+                        size={14}
+                        strokeWidth={1.75}
+                        className="text-emerald-600"
+                        aria-hidden="true"
+                      />
+                    ) : auditStatus === "warn" || auditStatus === "fail" ? (
+                      <ShieldAlert
+                        size={14}
+                        strokeWidth={1.75}
+                        className="text-amber-600"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <ShieldQuestion
+                        size={14}
+                        strokeWidth={1.75}
+                        className="text-muted"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="capitalize">{auditStatus}</span>
+                  </dd>
+                </div>
+
+                {auditDetails.length > 0 && (
+                  <div className="rounded-[10px] bg-surface p-2.5 text-[12px] text-muted">
+                    {auditDetails.map((d) => (
+                      <div
+                        key={d.provider}
+                        className="flex items-center justify-between gap-2 py-0.5"
+                      >
+                        <span>{d.provider}</span>
+                        <span className="font-medium capitalize text-foreground">
+                          {d.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Source</dt>
@@ -202,7 +431,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                         rel="noopener noreferrer"
                         className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
                       >
-                        GitHub
+                        {skill.source_repo || "GitHub"}
                       </a>
                     ) : (
                       <span className="text-muted">Original</span>
@@ -218,7 +447,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   rel="noopener noreferrer"
                   className="btn-secondary flex w-full items-center justify-center gap-1.5 px-3 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <span>Visit Repo</span>
+                  <span>View original source</span>
                   <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
                 </a>
               )}

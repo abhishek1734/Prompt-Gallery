@@ -157,7 +157,7 @@ export function LibraryClient() {
 
   return (
     <PageShell activePage="library">
-      <div className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="px-4 py-6 sm:px-8 md:px-12 lg:px-16 lg:py-8 xl:px-[112px]">
         <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-[24px] font-medium tracking-tight text-foreground">

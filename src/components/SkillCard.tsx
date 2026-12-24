@@ -8,6 +8,8 @@ import type { SkillWithAuthor } from "@/lib/skills";
 import { SkillCoverArt } from "@/components/SkillCoverArt";
 import { useSettings } from "@/components/SettingsProvider";
 import { useInteractions } from "@/components/InteractionsProvider";
+import { AgentIcon } from "@/components/AgentIcon";
+import { SUPPORTED_AGENTS, type SupportedAgent } from "@/lib/agents";
 
 interface SkillCardProps {
   skill: SkillWithAuthor;
@@ -87,6 +89,22 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
   const saved = isSaved(skill.id);
   const displayLikes = getLikeCount(skill.id, skill.like_count);
   const creator = getCreatorMeta(skill);
+
+  const cardAgents: SupportedAgent[] = (() => {
+    const compat = skill.agent_compatibility;
+    if (compat && Object.keys(compat).length > 0) {
+      return SUPPORTED_AGENTS.filter(
+        (a) => compat[a]?.status === "confirmed" || compat[a]?.status === "likely"
+      );
+    }
+    const lowerTools = skill.compatible_tools.map((t) => t.toLowerCase());
+    if (lowerTools.some((t) => t === "all ai agents" || t === "all")) {
+      return ["Claude Code", "Codex", "Cursor", "GitHub Copilot"];
+    }
+    return SUPPORTED_AGENTS.filter((a) =>
+      lowerTools.includes(a.toLowerCase())
+    );
+  })();
 
   async function handleCopy() {
     const ok = await copyText(skill.instructions);
@@ -185,6 +203,25 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
             <span aria-hidden="true">{creator.initial}</span>
           )}
         </div>
+
+        {/* Agent compatibility badges at bottom-right inside card */}
+        {cardAgents.length > 0 && (
+          <div
+            aria-label={`Compatible agents: ${cardAgents.join(", ")}`}
+            className="pointer-events-none absolute right-2.5 bottom-2.5 z-10 flex items-center gap-1 rounded-full bg-background/85 px-2 py-1 text-foreground shadow-xs ring-1 ring-white/20 backdrop-blur-xs"
+          >
+            {cardAgents.slice(0, 4).map((agent) => (
+              <span key={agent} title={agent} className="inline-flex">
+                <AgentIcon agent={agent} size={12} />
+              </span>
+            ))}
+            {cardAgents.length > 4 && (
+              <span className="text-[10px] font-medium tabular-nums text-muted">
+                +{cardAgents.length - 4}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Quick actions anchored top-right */}
         <div className="card-actions absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
