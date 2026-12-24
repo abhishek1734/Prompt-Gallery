@@ -3,13 +3,20 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bookmark,
+  Code2,
   Compass,
   FilePlus2,
   Info,
+  Megaphone,
   Menu,
+  Palette,
+  PenLine,
+  Search,
   SlidersHorizontal,
   Sparkles,
   X,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +24,15 @@ import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSettings } from "@/components/SettingsProvider";
 import { AnimatedToggle } from "@/components/reactbits/AnimatedToggle";
+
+const CATEGORY_ICONS: Record<SkillCategory, LucideIcon> = {
+  Writing: PenLine,
+  Coding: Code2,
+  Design: Palette,
+  Research: Search,
+  Marketing: Megaphone,
+  Productivity: Zap,
+};
 
 interface SidebarProps {
   activeCategory: SkillCategory | "All";
@@ -177,19 +193,21 @@ function NavContent({
             {SKILL_CATEGORIES.map((category) => {
               const selected =
                 activePage === "gallery" && activeCategory === category;
+              const Icon = CATEGORY_ICONS[category];
               return (
                 <button
                   key={category}
                   type="button"
                   onClick={() => pickCategory(category)}
                   aria-current={selected ? "true" : undefined}
-                  className={`pressable flex w-full items-center rounded-[12px] px-2.5 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                  className={`pressable flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                     selected
                       ? "bg-surface font-medium text-primary"
                       : "text-muted hover:bg-surface/80 hover:text-foreground"
                   }`}
                 >
-                  {category}
+                  <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{category}</span>
                 </button>
               );
             })}
