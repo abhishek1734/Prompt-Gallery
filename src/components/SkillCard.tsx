@@ -9,52 +9,14 @@ interface SkillCardProps {
   onNotice?: (message: string) => void;
 }
 
-function getCoverAspectClass(slug: string): string {
-  // Subtle deterministic variation keeps masonry rhythm while waiting for uploaded cover images
+function getCardAspectClass(slug: string): string {
+  // Subtle deterministic variation keeps masonry rhythm across cards
   let hash = 0;
   for (let i = 0; i < slug.length; i++) {
     hash = (hash * 31 + slug.charCodeAt(i)) | 0;
   }
-  const variants = ["aspect-[16/10]", "aspect-[4/3]", "aspect-[16/9]"];
+  const variants = ["aspect-[4/3]", "aspect-[5/4]", "aspect-[16/11]", "aspect-[4/4.3]"];
   return variants[Math.abs(hash) % variants.length];
-}
-
-function SkillCover({ skill }: { skill: SkillWithAuthor }) {
-  if (skill.preview_type === "video" && skill.preview_url) {
-    return (
-      <div className="w-full overflow-hidden bg-foreground/[0.04]">
-        <video
-          src={skill.preview_url}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          className="skill-preview block w-full object-cover"
-        />
-      </div>
-    );
-  }
-
-  if (skill.preview_url) {
-    return (
-      <div className="w-full overflow-hidden bg-foreground/[0.04]">
-        <img
-          src={skill.preview_url}
-          alt={skill.title}
-          className="skill-preview block w-full object-cover"
-          loading="lazy"
-        />
-      </div>
-    );
-  }
-
-  // Quiet cover placeholder until a cover image is uploaded
-  return (
-    <div
-      className={`skill-preview w-full bg-foreground/[0.045] ${getCoverAspectClass(skill.slug)}`}
-      aria-hidden="true"
-    />
-  );
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -85,6 +47,7 @@ async function copyText(text: string): Promise<boolean> {
 
 export function SkillCard({ skill, onNotice }: SkillCardProps) {
   const [copied, setCopied] = useState(false);
+  const hasMedia = Boolean(skill.preview_url);
 
   async function handleCopy() {
     const ok = await copyText(skill.instructions);
@@ -103,27 +66,61 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
 
   return (
     <article className="skill-card group mb-4 break-inside-avoid">
-      <div className="relative overflow-hidden rounded-[12px] bg-surface">
+      <div
+        className={`relative overflow-hidden rounded-[12px] bg-surface ${getCardAspectClass(skill.slug)}`}
+      >
         <Link
           href={`/skills/${skill.slug}`}
-          className="flex flex-col focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
+          className="relative flex h-full w-full flex-col justify-end focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
         >
-          {/* Element 1: Cover image (or quiet placeholder surface) */}
-          <SkillCover skill={skill} />
+          {/* Layer 1: Cover image/video filling the entire card surface */}
+          {skill.preview_type === "video" && skill.preview_url ? (
+            <video
+              src={skill.preview_url}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              className="skill-preview absolute inset-0 h-full w-full object-cover"
+            />
+          ) : skill.preview_url ? (
+            <img
+              src={skill.preview_url}
+              alt={skill.title}
+              className="skill-preview absolute inset-0 h-full w-full object-cover"
+              loading="lazy"
+            />
+          ) : null}
 
-          {/* Element 2: Heading and subheading grouped together at bottom-left */}
-          <div className="flex flex-col items-start justify-end p-5 text-left">
-            <h2 className="text-[19px] font-medium leading-[1.25] tracking-tight text-foreground">
+          {/* Subtle gradient scrim only when media is present so overlaid text stays legible */}
+          {hasMedia && (
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
+              aria-hidden="true"
+            />
+          )}
+
+          {/* Layer 2: Heading and subheading overlaid together at bottom-left */}
+          <div className="relative z-10 flex flex-col items-start p-5 pt-14 text-left">
+            <h2
+              className={`text-[19px] font-medium leading-[1.25] tracking-tight ${
+                hasMedia ? "text-white" : "text-foreground"
+              }`}
+            >
               {skill.title}
             </h2>
-            <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">
+            <p
+              className={`mt-2.5 line-clamp-3 text-[13.5px] leading-relaxed ${
+                hasMedia ? "text-white/85" : "text-muted"
+              }`}
+            >
               {skill.description}
             </p>
           </div>
         </Link>
 
         {/* Quick actions anchored top-right so they never overlap bottom-left text */}
-        <div className="card-actions absolute top-2.5 right-2.5 flex items-center gap-1.5">
+        <div className="card-actions absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => handleAuthAction("Like")}

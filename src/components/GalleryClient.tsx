@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import type { SkillWithAuthor } from "@/lib/skills";
@@ -21,12 +21,18 @@ function parseCategory(value: string | null): SkillCategory | "All" {
     : "All";
 }
 
+function formatPillLabel(value: string): string {
+  const spaced = value.replace(/-/g, " ");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
 export function GalleryClient({ skills, loadError }: GalleryClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const category = parseCategory(searchParams.get("category"));
+  const subTag = searchParams.get("tag") ?? "All";
   const query = searchParams.get("q") ?? "";
 
   const [notice, setNotice] = useState<string | null>(null);
@@ -42,9 +48,16 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
     }, 2600);
   }
 
-  function updateUrl(nextCategory: SkillCategory | "All", nextQuery: string) {
+  function updateUrl(
+    nextCategory: SkillCategory | "All",
+    nextQuery: string,
+    nextTag = "All"
+  ) {
     const params = new URLSearchParams();
-    if (nextCategory !== "All") params.set("category", nextCategory);
+    if (nextCategory !== "All") {
+      params.set("category", nextCategory);
+      if (nextTag !== "All") params.set("tag", nextTag);
+    }
     const trimmed = nextQuery.trim();
     if (trimmed) params.set("q", trimmed);
     const qs = params.toString();
@@ -52,93 +65,162 @@ export function GalleryClient({ skills, loadError }: GalleryClientProps) {
   }
 
   function handleSelectCategory(nextCategory: SkillCategory | "All") {
-    updateUrl(nextCategory, query);
+    // Switching categories resets the active sub-category tag filter
+    updateUrl(nextCategory, query, "All");
+  }
+
+  function handleSelectSubTag(nextTag: string) {
+    updateUrl(category, query, nextTag);
   }
 
   function handleQueryChange(nextQuery: string) {
-    updateUrl(category, nextQuery);
+    updateUrl(category, nextQuery, subTag);
   }
 
   function clearFilters() {
-    updateUrl("All", "");
+    updateUrl("All", "", "All");
   }
 
-  const filteredSkills = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return skills.filter((skill) => {
-      if (category !== "All" && skill.category !== category) {
-        return false;
+  // Derive sub-category pills from tags of skills in the active category
+  const subCategoryPills: string[] = [];
+  if (category !== "All") {
+    const seen = new Set<string>();
+    for (const skill of skills) {
+      if (skill.category !== category) continue;
+      for (const raw of skill.tags) {
+        const tag = raw.trim().toLowerCase();
+        if (!tag || tag === "sample") continue;
+        seen.add(tag);
       }
-      if (!q) return true;
-      const inTitle = skill.title.toLowerCase().includes(q);
-      const inDesc = skill.description.toLowerCase().includes(q);
-      const inTags = skill.tags.some((tag) => tag.toLowerCase().includes(q));
-      return inTitle || inDesc || inTags;
-    });
-  }, [skills, category, query]);
+    }
+    subCategoryPills.push("All", ...Array.from(seen).sort());
+  }
+
+  const activeSubTag =
+    category !== "All" && subCategoryPills.includes(subTag.toLowerCase())
+      ? subTag.toLowerCase()
+      : "All";
+
+  const q = query.trim().toLowerCase();
+  const filteredSkills = skills.filter((skill) => {
+    if (category !== "All" && skill.category !== category) {
+      return false;
+    }
+    if (
+      category !== "All" &&
+      activeSubTag !== "All" &&
+      !skill.tags.some((t) => t.trim().toLowerCase() === activeSubTag)
+    ) {
+      return false;
+    }
+    if (!q) return true;
+    const inTitle = skill.title.toLowerCase().includes(q);
+    const inDesc = skill.description.toLowerCase().includes(q);
+    const inTags = skill.tags.some((tag) => tag.toLowerCase().includes(q));
+    return inTitle || inDesc || inTags;
+  });
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Sidebar
         activeCategory={category}
+        activePage="gallery"
         onSelectCategory={handleSelectCategory}
         onNotice={showNotice}
       />
 
       <main className="lg:pl-[224px]">
         <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-          {/* Top toolbar: category chips + search */}
+          {/* Top toolbar: category chips (All) or sub-category pills (category) + search + Sign up */}
           <div className="flex flex-col gap-3 pb-6 sm:flex-row sm:items-center sm:justify-between">
             <div
               role="tablist"
-              aria-label="Filter by category"
+              aria-label={
+                category === "All"
+                  ? "Filter by category"
+                  : `Filter ${category} sub-categories`
+              }
               className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
             >
-              {ALL_CHIPS.map((chip) => {
-                const selected = category === chip;
-                return (
-                  <button
-                    key={chip}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => handleSelectCategory(chip)}
-                    className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-                      selected
-                        ? "bg-chip-active-bg text-chip-active-fg"
-                        : "bg-surface text-foreground/85 hover:bg-surface-hover hover:text-foreground"
-                    }`}
-                  >
-                    {chip}
-                  </button>
-                );
-              })}
+              {category === "All"
+                ? ALL_CHIPS.map((chip) => {
+                    const selected = category === chip;
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => handleSelectCategory(chip)}
+                        className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+                          selected
+                            ? "bg-chip-active-bg text-chip-active-fg"
+                            : "bg-surface text-foreground/85 hover:bg-surface-hover hover:text-foreground"
+                        }`}
+                      >
+                        {chip}
+                      </button>
+                    );
+                  })
+                : subCategoryPills.map((tag) => {
+                    const selected = activeSubTag === tag;
+                    const label =
+                      tag === "All" ? `All ${category}` : formatPillLabel(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => handleSelectSubTag(tag)}
+                        className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+                          selected
+                            ? "bg-chip-active-bg text-chip-active-fg"
+                            : "bg-surface text-foreground/85 hover:bg-surface-hover hover:text-foreground"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
             </div>
 
-            <div className="relative w-full shrink-0 sm:w-[240px] md:w-[264px]">
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+            <div className="flex w-full shrink-0 items-center gap-2.5 sm:w-auto">
+              <div className="relative min-w-0 flex-1 sm:w-[220px] sm:flex-none md:w-[248px]">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => handleQueryChange(e.target.value)}
+                  placeholder="Search skills"
+                  aria-label="Search skills by title, description, or tags"
+                  className="w-full rounded-full bg-surface py-1.5 pr-4 pl-9 text-[14px] text-foreground placeholder:text-muted focus:bg-surface-hover focus:outline-2 focus:outline-offset-0 focus:outline-foreground/30"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  showNotice("Google and GitHub sign-in arrive in Phase 5.")
+                }
+                className="pressable shrink-0 rounded-full bg-chip-active-bg px-4 py-1.5 text-[13px] font-medium text-chip-active-fg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
               >
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => handleQueryChange(e.target.value)}
-                placeholder="Search skills"
-                aria-label="Search skills by title, description, or tags"
-                className="w-full rounded-full bg-surface py-1.5 pr-4 pl-9 text-[14px] text-foreground placeholder:text-muted focus:bg-surface-hover focus:outline-2 focus:outline-offset-0 focus:outline-foreground/30"
-              />
+                Sign up
+              </button>
             </div>
           </div>
 

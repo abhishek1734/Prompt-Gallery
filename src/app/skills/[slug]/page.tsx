@@ -12,7 +12,7 @@ interface SkillDetailPageProps {
 function DetailFallback() {
   return (
     <PageShell activePage="detail">
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
         <p className="text-[14px] text-muted">Loading skill…</p>
       </div>
     </PageShell>
@@ -26,7 +26,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
   if (error) {
     return (
       <PageShell activePage="detail">
-        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
           <p className="text-[15px] font-medium text-foreground">
             Could not load skill
           </p>
@@ -46,9 +46,11 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
     notFound();
   }
 
+  const hasMedia = Boolean(skill.preview_url);
+
   return (
     <PageShell activeCategory={skill.category} activePage="detail">
-      <article className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <Link
           href="/"
           className="pressable inline-flex items-center gap-1.5 rounded-full text-[13px] font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
@@ -69,144 +71,182 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           <span>Back to gallery</span>
         </Link>
 
-        {/* Preview + heading */}
-        <div className="mt-5 overflow-hidden rounded-[12px] bg-surface">
-          {skill.preview_type === "video" && skill.preview_url ? (
-            <video
-              src={skill.preview_url}
-              controls
-              playsInline
-              preload="metadata"
-              className="block max-h-[420px] w-full object-cover"
-            />
-          ) : skill.preview_url ? (
-            <img
-              src={skill.preview_url}
-              alt={skill.title}
-              className="block max-h-[420px] w-full object-cover"
-            />
-          ) : (
-            <div
-              className="aspect-[16/7] w-full bg-foreground/[0.045]"
-              aria-hidden="true"
-            />
-          )}
+        {/* 4-column editorial layout: 1 column details (~25–30%) left, 3 columns content (~70–75%) right */}
+        <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-4 lg:gap-10">
+          {/* Left column: Skill details & actions */}
+          <aside className="lg:col-span-1">
+            <div className="space-y-6 lg:sticky lg:top-8">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/?category=${encodeURIComponent(skill.category)}`}
+                    className="pressable rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-muted hover:bg-surface-hover hover:text-foreground"
+                  >
+                    {skill.category}
+                  </Link>
+                  {skill.is_sample && (
+                    <span className="rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-muted">
+                      Sample
+                    </span>
+                  )}
+                </div>
 
-          <div className="p-6 text-left">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-background px-2.5 py-0.5 text-[12px] font-medium text-muted">
-                {skill.category}
-              </span>
-              {skill.is_sample && (
-                <span className="rounded-full bg-background px-2.5 py-0.5 text-[12px] font-medium text-muted">
-                  Sample
-                </span>
+                <h1 className="mt-3 text-[24px] font-medium leading-tight tracking-tight text-foreground sm:text-[26px]">
+                  {skill.title}
+                </h1>
+                <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">
+                  {skill.description}
+                </p>
+              </div>
+
+              <SkillActions
+                title={skill.title}
+                slug={skill.slug}
+                instructions={skill.instructions}
+              />
+
+              <dl className="space-y-4 border-t border-border pt-5 text-[14px]">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-[12px] font-medium text-muted">Author</dt>
+                  <dd className="text-right text-foreground">{skill.author.name}</dd>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-[12px] font-medium text-muted">Likes</dt>
+                  <dd className="tabular-nums text-foreground">{skill.like_count}</dd>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-[12px] font-medium text-muted">Tools</dt>
+                  <dd className="text-right text-foreground">
+                    {skill.compatible_tools.length > 0
+                      ? skill.compatible_tools.join(", ")
+                      : "All AI Agents"}
+                  </dd>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-[12px] font-medium text-muted">License</dt>
+                  <dd className="text-right text-foreground">
+                    {skill.license || "Not specified"}
+                  </dd>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-[12px] font-medium text-muted">Source</dt>
+                  <dd className="text-right">
+                    {skill.source_url ? (
+                      <a
+                        href={skill.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+                      >
+                        View source
+                      </a>
+                    ) : (
+                      <span className="text-muted">Original</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+
+              {skill.tags.length > 0 && (
+                <div className="border-t border-border pt-5">
+                  <p className="text-[12px] font-medium text-muted">Tags</p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {skill.tags.map((tag) => (
+                      <Link
+                        key={tag}
+                        href={`/?category=${encodeURIComponent(skill.category)}&tag=${encodeURIComponent(tag)}`}
+                        className="pressable rounded-full bg-surface px-2.5 py-1 text-[12px] font-medium text-muted hover:bg-surface-hover hover:text-foreground"
+                      >
+                        {tag}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </aside>
+
+          {/* Right 3 columns: Cover preview, Instructions, Example output */}
+          <div className="space-y-8 lg:col-span-3">
+            {/* Preview frame */}
+            <div className="relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[12px] bg-surface sm:min-h-[340px]">
+              {skill.preview_type === "video" && skill.preview_url ? (
+                <video
+                  src={skill.preview_url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="block max-h-[480px] w-full object-cover"
+                />
+              ) : skill.preview_url ? (
+                <img
+                  src={skill.preview_url}
+                  alt={skill.title}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : null}
+
+              {hasMedia && skill.preview_type !== "video" && (
+                <div
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                  aria-hidden="true"
+                />
+              )}
+
+              {skill.preview_type !== "video" && (
+                <div className="relative z-10 p-6 sm:p-8">
+                  <p
+                    className={`text-[24px] font-medium leading-tight tracking-tight sm:text-[32px] ${
+                      hasMedia ? "text-white" : "text-foreground"
+                    }`}
+                  >
+                    {skill.title}
+                  </p>
+                  <p
+                    className={`mt-2.5 max-w-2xl text-[15px] leading-relaxed ${
+                      hasMedia ? "text-white/85" : "text-muted"
+                    }`}
+                  >
+                    {skill.description}
+                  </p>
+                </div>
               )}
             </div>
 
-            <h1 className="mt-3 text-[26px] font-medium leading-tight tracking-tight text-foreground sm:text-[30px]">
-              {skill.title}
-            </h1>
-            <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-muted">
-              {skill.description}
-            </p>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="mt-6 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <SkillActions
-            title={skill.title}
-            slug={skill.slug}
-            instructions={skill.instructions}
-          />
-          <div className="flex items-center gap-4 text-[13px] text-muted">
-            <span className="tabular-nums">{skill.like_count} likes</span>
-            <span>{skill.author.name}</span>
-          </div>
-        </div>
-
-        {/* Metadata */}
-        <dl className="grid grid-cols-1 gap-4 border-b border-border py-6 text-[14px] sm:grid-cols-3">
-          <div>
-            <dt className="text-[12px] font-medium text-muted">Compatible tools</dt>
-            <dd className="mt-1 text-foreground">
-              {skill.compatible_tools.length > 0
-                ? skill.compatible_tools.join(", ")
-                : "All AI Agents"}
-            </dd>
-          </div>
-
-          <div>
-            <dt className="text-[12px] font-medium text-muted">License</dt>
-            <dd className="mt-1 text-foreground">{skill.license || "Not specified"}</dd>
-          </div>
-
-          <div>
-            <dt className="text-[12px] font-medium text-muted">Source</dt>
-            <dd className="mt-1">
-              {skill.source_url ? (
-                <a
-                  href={skill.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
-                >
-                  View source
-                </a>
-              ) : (
-                <span className="text-muted">Original</span>
-              )}
-            </dd>
-          </div>
-        </dl>
-
-        {/* Full instructions */}
-        <section aria-labelledby="instructions-heading" className="py-6">
-          <h2
-            id="instructions-heading"
-            className="text-[16px] font-medium text-foreground"
-          >
-            Instructions
-          </h2>
-          <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14px] leading-relaxed text-foreground">
-            {skill.instructions}
-          </pre>
-        </section>
-
-        {/* Example output */}
-        {skill.example_output && (
-          <section
-            aria-labelledby="example-heading"
-            className="border-t border-border py-6"
-          >
-            <h2
-              id="example-heading"
-              className="text-[16px] font-medium text-foreground"
-            >
-              Example output
-            </h2>
-            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14px] leading-relaxed text-foreground/90">
-              {skill.example_output}
-            </pre>
-          </section>
-        )}
-
-        {/* Tags */}
-        {skill.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 border-t border-border pt-6">
-            {skill.tags.map((tag) => (
-              <Link
-                key={tag}
-                href={`/?q=${encodeURIComponent(tag)}`}
-                className="pressable rounded-full bg-surface px-3 py-1 text-[12px] font-medium text-muted hover:bg-surface-hover hover:text-foreground"
+            {/* Instructions */}
+            <section aria-labelledby="instructions-heading">
+              <h2
+                id="instructions-heading"
+                className="text-[16px] font-medium text-foreground"
               >
-                {tag}
-              </Link>
-            ))}
+                Instructions
+              </h2>
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground sm:p-6">
+                {skill.instructions}
+              </pre>
+            </section>
+
+            {/* Example output */}
+            {skill.example_output && (
+              <section aria-labelledby="example-heading">
+                <h2
+                  id="example-heading"
+                  className="text-[16px] font-medium text-foreground"
+                >
+                  Example output
+                </h2>
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[14.5px] leading-relaxed text-foreground/90 sm:p-6">
+                  {skill.example_output}
+                </pre>
+              </section>
+            )}
           </div>
-        )}
-      </article>
+        </article>
+      </div>
     </PageShell>
   );
 }
