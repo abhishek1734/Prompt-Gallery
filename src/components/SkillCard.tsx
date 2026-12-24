@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { SkillWithAuthor } from "@/lib/skills";
+import { SkillCoverArt } from "@/components/SkillCoverArt";
 
 interface SkillCardProps {
   skill: SkillWithAuthor;
@@ -47,7 +48,6 @@ async function copyText(text: string): Promise<boolean> {
 
 export function SkillCard({ skill, onNotice }: SkillCardProps) {
   const [copied, setCopied] = useState(false);
-  const hasMedia = Boolean(skill.preview_url);
 
   async function handleCopy() {
     const ok = await copyText(skill.instructions);
@@ -67,13 +67,13 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
   return (
     <article className="skill-card group mb-4 break-inside-avoid">
       <div
-        className={`relative overflow-hidden rounded-[12px] bg-surface ${getCardAspectClass(skill.slug)}`}
+        className={`relative overflow-hidden rounded-[12px] bg-[#141416] ${getCardAspectClass(skill.slug)}`}
       >
         <Link
           href={`/skills/${skill.slug}`}
           className="relative flex h-full w-full flex-col justify-end focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
         >
-          {/* Layer 1: Cover image/video filling the entire card surface */}
+          {/* Layer 1: Uploaded cover media or generated noisy gradient art with centered Skill/(slug) */}
           {skill.preview_type === "video" && skill.preview_url ? (
             <video
               src={skill.preview_url}
@@ -90,30 +90,26 @@ export function SkillCard({ skill, onNotice }: SkillCardProps) {
               className="skill-preview absolute inset-0 h-full w-full object-cover"
               loading="lazy"
             />
-          ) : null}
-
-          {/* Subtle gradient scrim only when media is present so overlaid text stays legible */}
-          {hasMedia && (
-            <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
-              aria-hidden="true"
+          ) : (
+            <SkillCoverArt
+              slug={skill.slug}
+              category={skill.category}
+              size="card"
             />
           )}
 
+          {/* Soft bottom scrim for crisp overlaid typography */}
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/28 to-transparent"
+            aria-hidden="true"
+          />
+
           {/* Layer 2: Heading and subheading overlaid together at bottom-left */}
           <div className="relative z-10 flex flex-col items-start p-5 pt-14 text-left">
-            <h2
-              className={`text-[19px] font-medium leading-[1.25] tracking-tight ${
-                hasMedia ? "text-white" : "text-foreground"
-              }`}
-            >
+            <h2 className="text-[19px] font-medium leading-[1.25] tracking-tight text-white">
               {skill.title}
             </h2>
-            <p
-              className={`mt-2.5 line-clamp-3 text-[13.5px] leading-relaxed ${
-                hasMedia ? "text-white/85" : "text-muted"
-              }`}
-            >
+            <p className="mt-2 line-clamp-3 text-[13.5px] leading-relaxed text-white/80">
               {skill.description}
             </p>
           </div>

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getSkillBySlug } from "@/lib/skills";
 import { PageShell } from "@/components/PageShell";
 import { SkillActions } from "@/components/SkillActions";
+import { SkillCoverArt } from "@/components/SkillCoverArt";
 
 interface SkillDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -45,8 +46,6 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
   if (!skill) {
     notFound();
   }
-
-  const hasMedia = Boolean(skill.preview_url);
 
   return (
     <PageShell activeCategory={skill.category} activePage="detail">
@@ -173,7 +172,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           {/* Right 3 columns: Cover preview, Instructions, Example output */}
           <div className="space-y-8 lg:col-span-3">
             {/* Preview frame */}
-            <div className="relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[12px] bg-surface sm:min-h-[340px]">
+            <div className="relative flex min-h-[280px] flex-col justify-end overflow-hidden rounded-[12px] bg-[#141416] sm:min-h-[360px]">
               {skill.preview_type === "video" && skill.preview_url ? (
                 <video
                   src={skill.preview_url}
@@ -188,32 +187,29 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   alt={skill.title}
                   className="absolute inset-0 h-full w-full object-cover"
                 />
-              ) : null}
-
-              {hasMedia && skill.preview_type !== "video" && (
-                <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
-                  aria-hidden="true"
+              ) : (
+                <SkillCoverArt
+                  slug={skill.slug}
+                  category={skill.category}
+                  size="detail"
                 />
               )}
 
               {skill.preview_type !== "video" && (
-                <div className="relative z-10 p-6 sm:p-8">
-                  <p
-                    className={`text-[24px] font-medium leading-tight tracking-tight sm:text-[32px] ${
-                      hasMedia ? "text-white" : "text-foreground"
-                    }`}
-                  >
-                    {skill.title}
-                  </p>
-                  <p
-                    className={`mt-2.5 max-w-2xl text-[15px] leading-relaxed ${
-                      hasMedia ? "text-white/85" : "text-muted"
-                    }`}
-                  >
-                    {skill.description}
-                  </p>
-                </div>
+                <>
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="relative z-10 p-6 sm:p-8">
+                    <p className="text-[24px] font-medium leading-tight tracking-tight text-white sm:text-[32px]">
+                      {skill.title}
+                    </p>
+                    <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-white/80">
+                      {skill.description}
+                    </p>
+                  </div>
+                </>
               )}
             </div>
 
