@@ -1,4 +1,4 @@
-import { ChevronLeft, ExternalLink } from "lucide-react";
+import { ArrowUpRight, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -102,21 +102,6 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   />
                 </div>
               </div>
-
-              {/* Visit Repo below cover image at bottom-right */}
-              {skill.source_url && (
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <a
-                    href={skill.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="pressable inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  >
-                    <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Visit Repo</span>
-                  </a>
-                </div>
-              )}
             </div>
 
             {/* Instructions */}
@@ -217,7 +202,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                         rel="noopener noreferrer"
                         className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
                       >
-                        View source
+                        GitHub
                       </a>
                     ) : (
                       <span className="text-muted">Original</span>
@@ -225,6 +210,18 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                   </dd>
                 </div>
               </dl>
+
+              {skill.source_url && (
+                <a
+                  href={skill.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary flex w-full items-center justify-center gap-1.5 px-3 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span>Visit Repo</span>
+                  <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              )}
 
               {skill.tags.length > 0 && (
                 <div className="border-t border-border pt-5">

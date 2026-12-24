@@ -134,6 +134,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
       >
         <Link
           href={`/skills/${skill.slug}`}
+          prefetch={true}
           aria-label={`View ${skill.title}`}
           className="relative block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
         >
@@ -168,7 +169,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
         {/* Round creator profile image at bottom-left inside card */}
         <div
           title={creator.label}
-          className="pointer-events-none absolute bottom-2.5 left-2.5 z-20 flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-white/30 backdrop-blur-xs"
+          className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-white/30 backdrop-blur-xs"
         >
           {creator.avatarUrl && !avatarFailed ? (
             <img
@@ -186,7 +187,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
         </div>
 
         {/* Quick actions anchored top-right */}
-        <div className="card-actions absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+        <div className="card-actions absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => void handleLike()}
