@@ -1,0 +1,142 @@
+-- Prompt Gallery: 8 Sample Skills (clearly marked is_sample = true)
+-- Showcases all 6 categories and all 3 text-only preview types:
+--   typographic | snippet | artwork
+-- Safe to re-run (uses ON CONFLICT (slug) DO NOTHING).
+
+insert into public.skills (
+  title,
+  slug,
+  description,
+  category,
+  tags,
+  instructions,
+  example_output,
+  preview_type,
+  compatible_tools,
+  license,
+  status,
+  like_count,
+  is_sample
+)
+values
+  (
+    'Clear Technical Spec Writer',
+    'clear-technical-spec-writer',
+    'Turn messy feature notes into a crisp one-page specification with scope, edge cases, and open questions.',
+    'Writing',
+    array['specs', 'documentation', 'clarity', 'sample'],
+    E'You are a senior technical writer.\n\nRewrite the provided notes into a concise engineering specification with these sections:\n1. Problem statement (2 sentences max)\n2. Goals and non-goals\n3. Proposed behavior (bulleted, testable)\n4. Edge cases and failure modes\n5. Open questions\n\nKeep sentences short. Replace vague words ("fast", "easy") with measurable criteria or mark them as open questions. Do not invent requirements not supported by the notes.',
+    E'## Problem\nUsers lose unsaved filter choices when refreshing the gallery.\n\n## Goals\n- Preserve active category and search query in the URL.\n- Restore the exact filtered view on reload or shared link.\n\n## Open Questions\n- Should empty search parameters be stripped from the URL?',
+    'typographic',
+    array['All AI Agents'],
+    'MIT',
+    'approved',
+    24,
+    true
+  ),
+  (
+    'Focused Pull Request Reviewer',
+    'focused-pull-request-reviewer',
+    'Review a git diff for correctness bugs, security issues, and missing edge cases without nitpicking style.',
+    'Coding',
+    array['code-review', 'security', 'diff', 'sample'],
+    E'Review the provided pull request diff as a careful staff engineer.\n\nPrioritize findings in this order:\n1. Correctness bugs or broken invariants\n2. Security or permission flaws\n3. Data loss, race conditions, or unhandled errors\n4. Missing tests for changed behavior\n\nSkip formatting and naming nitpicks unless they obscure meaning. For each finding, cite the exact file and line, explain the concrete failure scenario, and suggest the smallest fix.',
+    E'[High] src/app/api/submit/route.ts:42\nStatus is copied from the request body, allowing a caller to submit with `status: "approved"`.\nFix: Force `status: "pending"` on the server and enforce via RLS.',
+    'snippet',
+    array['All AI Agents'],
+    'MIT',
+    'approved',
+    41,
+    true
+  ),
+  (
+    'Quiet UI Critique Pass',
+    'quiet-ui-critique-pass',
+    'Audit a screen for hierarchy, spacing, contrast, and unnecessary visual noise, returning prioritized fixes.',
+    'Design',
+    array['ui', 'critique', 'accessibility', 'sample'],
+    E'Critique the provided interface or screenshot with restraint and precision.\n\nCheck:\n- Visual hierarchy: Is the primary action obvious within 3 seconds?\n- Spacing rhythm: Are margins and gaps aligned to a consistent scale?\n- Contrast & readability: Are muted labels still legible in light and dark themes?\n- Noise: Which borders, badges, or decorative elements can be removed?\n\nReturn the top 5 issues ranked by impact, with exact CSS or layout changes.',
+    E'1. Card borders compete with preview images — remove the 1px border and rely on spacing + subtle surface tone.\n2. Muted text on dark surface (#6E6E77 on #1A1A1C) fails AA — raise to #A1A1AA.',
+    'artwork',
+    array['All AI Agents'],
+    'MIT',
+    'approved',
+    33,
+    true
+  ),
+  (
+    'Source-First Research Brief',
+    'source-first-research-brief',
+    'Synthesize multiple articles or papers into a neutral brief that separates verified facts from open claims.',
+    'Research',
+    array['synthesis', 'citations', 'analysis', 'sample'],
+    E'Summarize the provided sources into a neutral research brief.\n\nRules:\n- Group findings by question, not by document.\n- Tag every key claim with its source number [1], [2].\n- Separate verified facts, author opinions, and unresolved contradictions.\n- End with a short list of what would change the conclusion.\n\nNever fill gaps with assumptions.',
+    E'### Key consensus\nThree of four studies report lower latency when caching query results at the edge [1][3][4].\n\n### Contradictions\nSource [2] observed no gain under high write churn.',
+    'typographic',
+    array['All AI Agents'],
+    'MIT',
+    'approved',
+    18,
+    true
+  ),
+  (
+    'Plain-Language Landing Rewrite',
+    'plain-language-landing-rewrite',
+    'Strip jargon and hype from product copy, leaving a clear headline, one concrete fact, and a direct CTA.',
+    'Marketing',
+    array['copywriting', 'landing-page', 'clarity', 'sample'],
+    E'Rewrite the provided landing page copy using plain, everyday language.\n\nConstraints:\n- Remove slogans, superlatives, and filler adjectives ("revolutionary", "seamless", "unlock").\n- Name the product and who it helps in the first sentence.\n- Include one concrete, verifiable detail.\n- Write one clear action verb for the primary button.\n- Keep the hero under 35 words.',
+    E'Headline: Reusable AI skills, ready to copy.\nBody: Browse vetted prompts for writing, coding, and design. Copy the instructions or download them as Markdown in one click.\nButton: Browse skills',
+    'snippet',
+    array['All AI Agents'],
+    'MIT',
+    'approved',
+    29,
+    true
+  ),
+  (
+    'Weekly Triage & Next-3 Planner',
+    'weekly-triage-next-3-planner',
+    'Compress a sprawling task list into three concrete priorities for today, deferrals, and items to drop.',
+    'Productivity',
+    array['planning', 'prioritization', 'focus', 'sample'],
+    E'Organize the provided brain-dump of tasks into four tight buckets:\n1. Next 3 (concrete outcomes finishable today, ordered by leverage)\n2. Waiting on others (include who and what)\n3. Defer to next week\n4. Drop (low impact or already obsolete)\n\nRewrite vague tasks ("work on site") into observable actions ("publish updated About page").',
+    E'## Next 3\n1. Run RLS permission check script on Supabase staging.\n2. Verify Google OAuth redirect URL on Vercel preview.\n3. Write short privacy policy draft.',
+    'artwork',
+    array['All AI Agents'],
+    'MIT',
+    'approved',
+    15,
+    true
+  ),
+  (
+    'Test Case Edge-Case Finder',
+    'test-case-edge-case-finder',
+    'Generate high-signal boundary, empty-state, and concurrency test cases from any function or user flow.',
+    'Coding',
+    array['testing', 'qa', 'edge-cases', 'sample'],
+    E'Given a function signature, API contract, or user flow, list high-value test cases across:\n- Empty / zero / null inputs\n- Maximum lengths and special characters (Unicode, emoji, long unbreakable strings)\n- Double-clicks and concurrent requests\n- Unauthorized and cross-user access attempts\n- Partial failures (network timeout, storage error)\n\nOutput as a compact checklist with Input → Expected Result.',
+    E'- Double-clicking Like within 100ms → Primary key prevents duplicate row; like_count increments by exactly 1.\n- Unauthenticated POST to submit → Rejected with 401; no row created.',
+    'snippet',
+    array['All AI Agents'],
+    'MIT',
+    'approved',
+    27,
+    true
+  ),
+  (
+    'Accessible Color & Type Pairer',
+    'accessible-color-type-pairer',
+    'Propose a restrained two-mode palette and type scale verified for contrast and comfortable reading length.',
+    'Design',
+    array['typography', 'color', 'wcag', 'sample'],
+    E'Design a quiet, accessible color and typography system for the described product.\n\nDeliver:\n- Background, surface, primary text, and muted text hex tokens for both light and dark modes\n- Contrast ratio check (target >= 4.5:1 for body and muted text)\n- Font pairing (prefer one clean sans-serif family with system fallback)\n- Body size, line height, and card title scale aligned to an 8px spacing grid\n\nAvoid neon accents and low-contrast gray-on-gray labels.',
+    E'Light: #FFFFFF bg / #F4F4F5 surface / #18181B text / #52525B or #71717A muted\nDark:  #0F0F10 bg / #1A1A1C surface / #F4F4F5 text / #A1A1AA muted\nBody:  15px / 1.5 line-height, Geist with system fallback.',
+    'typographic',
+    array['All AI Agents'],
+    'MIT',
+    'approved',
+    22,
+    true
+  )
+on conflict (slug) do nothing;
