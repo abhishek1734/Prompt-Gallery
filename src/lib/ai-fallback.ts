@@ -50,12 +50,35 @@ interface ProviderState {
   calls: number;
   dailyLimit: number;
   cooldownUntil: number;
+  lastStatus: number | null;
+  lastError: string | null;
 }
 
 const providerStates: Record<AiProviderId, ProviderState> = {
-  groq: { day: "", calls: 0, dailyLimit: 120, cooldownUntil: 0 },
-  gemini: { day: "", calls: 0, dailyLimit: 120, cooldownUntil: 0 },
-  openrouter: { day: "", calls: 0, dailyLimit: 80, cooldownUntil: 0 },
+  groq: {
+    day: "",
+    calls: 0,
+    dailyLimit: 120,
+    cooldownUntil: 0,
+    lastStatus: null,
+    lastError: null,
+  },
+  gemini: {
+    day: "",
+    calls: 0,
+    dailyLimit: 120,
+    cooldownUntil: 0,
+    lastStatus: null,
+    lastError: null,
+  },
+  openrouter: {
+    day: "",
+    calls: 0,
+    dailyLimit: 80,
+    cooldownUntil: 0,
+    lastStatus: null,
+    lastError: null,
+  },
 };
 
 function getUtcDay(): string {
@@ -107,6 +130,8 @@ export function getAiProvidersStatus() {
       usedToday: st.day === today ? st.calls : 0,
       dailyLimit: st.dailyLimit,
       coolingDown: now < st.cooldownUntil,
+      lastStatus: st.lastStatus,
+      lastError: st.lastError,
     };
   });
 }
@@ -145,12 +170,16 @@ async function callOpenAiCompatible(
     });
 
     if (res.status === 429) {
+      providerStates[id].lastStatus = 429;
+      providerStates[id].lastError = "rate_limited";
       markCooldown(id);
       return { text: null, status: 429 };
     }
 
     if (!res.ok) {
       const errBody = await res.text().catch(() => "");
+      providerStates[id].lastStatus = res.status;
+      providerStates[id].lastError = errBody.slice(0, 120) || `http_${res.status}`;
       console.error(`[ai-fallback] ${id} error:`, res.status, errBody.slice(0, 240));
       if (res.status >= 500) markCooldown(id, 5 * 60 * 1000);
       return { text: null, status: res.status };
@@ -160,12 +189,14 @@ async function callOpenAiCompatible(
       choices?: Array<{ message?: { content?: string } }>;
     };
     const text = payload.choices?.[0]?.message?.content?.trim() || null;
+    providerStates[id].lastStatus = text ? 200 : 502;
+    providerStates[id].lastError = text ? null : "empty_response";
     return { text, status: text ? 200 : 502 };
   } catch (err) {
-    console.error(
-      `[ai-fallback] ${id} exception:`,
-      err instanceof Error ? err.name : "error"
-    );
+    const name = err instanceof Error ? err.name : "error";
+    providerStates[id].lastStatus = 502;
+    providerStates[id].lastError = name;
+    console.error(`[ai-fallback] ${id} exception:`, name);
     return { text: null, status: 502 };
   } finally {
     clearTimeout(timer);
@@ -221,12 +252,16 @@ async function callGemini(
     });
 
     if (res.status === 429) {
+      providerStates.gemini.lastStatus = 429;
+      providerStates.gemini.lastError = "rate_limited";
       markCooldown("gemini");
       return { text: null, status: 429 };
     }
 
     if (!res.ok) {
       const errBody = await res.text().catch(() => "");
+      providerStates.gemini.lastStatus = res.status;
+      providerStates.gemini.lastError = errBody.slice(0, 120) || `http_${res.status}`;
       console.error("[ai-fallback] gemini error:", res.status, errBody.slice(0, 240));
       if (res.status >= 500) markCooldown("gemini", 5 * 60 * 1000);
       return { text: null, status: res.status };
@@ -242,12 +277,14 @@ async function callGemini(
       .map((p) => p.text ?? "")
       .join("")
       .trim();
+    providerStates.gemini.lastStatus = text ? 200 : 502;
+    providerStates.gemini.lastError = text ? null : "empty_response";
     return { text: text || null, status: text ? 200 : 502 };
   } catch (err) {
-    console.error(
-      "[ai-fallback] gemini exception:",
-      err instanceof Error ? err.name : "error"
-    );
+    const name = err instanceof Error ? err.name : "error";
+    providerStates.gemini.lastStatus = 502;
+    providerStates.gemini.lastError = name;
+    console.error("[ai-fallback] gemini exception:", name);
     return { text: null, status: 502 };
   } finally {
     clearTimeout(timer);

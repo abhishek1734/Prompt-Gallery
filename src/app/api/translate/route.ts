@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   callAiWithFallback,
+  getAiProvidersStatus,
   hasAnyAiProvider,
 } from "@/lib/ai-fallback";
 import { detectNonEnglish, type TranslatableSection } from "@/lib/translate";
@@ -224,7 +225,10 @@ export async function POST(request: NextRequest) {
 
   if (!hasAnyAiProvider()) {
     return NextResponse.json(
-      { error: "Translation service is temporarily unavailable. Showing original text." },
+      {
+        error: "Translation service is temporarily unavailable. Showing original text.",
+        providers: getAiProvidersStatus(),
+      },
       { status: 503 }
     );
   }
@@ -253,7 +257,10 @@ export async function POST(request: NextRequest) {
 
   if (!anySucceeded) {
     return NextResponse.json(
-      { error: "Could not translate right now. Showing original text." },
+      {
+        error: "Could not translate right now. Showing original text.",
+        providers: getAiProvidersStatus(),
+      },
       { status: 502 }
     );
   }
