@@ -22,9 +22,6 @@ export interface CachedGuideOptions {
   cachedSourceUrl?: string | null;
 }
 
-const RELEVANT_HEADING_RE =
-  /\b(install|installation|setup|quick\s*start|getting\s*started|how\s*to\s*use|usage|requirements|prerequisites|layout|structure|commands|examples|docs|documentation)\b/i;
-
 function isSafeRepo(repo: string | null | undefined): repo is string {
   if (!repo) return false;
   return /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(repo.trim());
@@ -247,12 +244,20 @@ function extractCoverImageUrl(
   return candidates[0].url;
 }
 
+const BADGE_ONLY_LINE_RE =
+  /^\s*(?:\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)\s*|!\[[^\]]*\]\([^)]*shields\.io[^)]*\)\s*|!\[[^\]]*\]\([^)]*badgen\.net[^)]*\)\s*)+$/i;
+
+function stripHtmlComments(markdown: string): string {
+  return markdown.replace(/<!--[\s\S]*?-->/g, "");
+}
+
 /**
- * Extracts only the Install / Setup / Usage / Requirements sections verbatim
- * from a GitHub README.md without inventing or modifying instructions.
+ * Extracts all sections from a GitHub README.md in original order so no
+ * information is omitted on the skill detail page.
  */
 function extractGuideSections(markdown: string): GitHubGuideSection[] {
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const cleaned = stripHtmlComments(markdown).replace(/\r\n/g, "\n");
+  const lines = cleaned.slice(0, 120_000).split("\n");
   const sections: GitHubGuideSection[] = [];
 
   let inCodeBlock = false;
@@ -260,12 +265,12 @@ function extractGuideSections(markdown: string): GitHubGuideSection[] {
   let currentLevel = 0;
   let buffer: string[] = [];
 
-  function flush() {
-    if (currentHeading && RELEVANT_HEADING_RE.test(currentHeading)) {
-      const body = buffer.join("\n").trim();
-      if (body.length > 0) {
-        sections.push({ heading: currentHeading, body });
-      }
+  function flush(fallbackHeading?: string) {
+    const filteredLines = buffer.filter((l) => !BADGE_ONLY_LINE_RE.test(l));
+    const body = filteredLines.join("\n").trim();
+    if (body.length > 0) {
+      const heading = currentHeading || fallbackHeading || "Overview";
+      sections.push({ heading, body });
     }
     currentHeading = null;
     currentLevel = 0;
@@ -275,28 +280,37 @@ function extractGuideSections(markdown: string): GitHubGuideSection[] {
   for (const line of lines) {
     if (/^\s*```/.test(line)) {
       inCodeBlock = !inCodeBlock;
-      if (currentHeading) buffer.push(line);
+      buffer.push(line);
       continue;
     }
 
     if (!inCodeBlock) {
-      const headingMatch = line.match(/^(#{1,4})\s+(.+?)\s*#*\s*$/);
+      const headingMatch = line.match(/^(#{1,3})\s+(.+?)\s*#*\s*$/);
       if (headingMatch) {
         const level = headingMatch[1].length;
-        const text = headingMatch[2].replace(/[*_`]/g, "").trim();
+        const text = headingMatch[2]
+          .replace(/<[^>]+>/g, "")
+          .replace(/[*_`]/g, "")
+          .trim();
 
-        if (!currentHeading) {
-          currentHeading = text;
-          currentLevel = level;
+        // Top-level H1 starts an Overview section if content follows directly
+        if (level === 1 && !currentHeading) {
+          flush("Overview");
+          currentHeading = "Overview";
+          currentLevel = 1;
           buffer = [];
           continue;
         }
 
-        // Only keep nested subheadings inside a relevant section; otherwise
-        // any new heading (e.g. ## Install under # RepoName) starts fresh.
-        if (level <= currentLevel || !RELEVANT_HEADING_RE.test(currentHeading)) {
-          flush();
-          currentHeading = text;
+        // Start a new top-level section for H1/H2, or when sibling/higher level appears
+        if (
+          !currentHeading ||
+          level <= 2 ||
+          level <= currentLevel ||
+          currentHeading === "Overview"
+        ) {
+          flush("Overview");
+          currentHeading = text || "Section";
           currentLevel = level;
           buffer = [];
           continue;
@@ -304,13 +318,18 @@ function extractGuideSections(markdown: string): GitHubGuideSection[] {
       }
     }
 
-    if (currentHeading) {
-      buffer.push(line);
-    }
+    buffer.push(line);
   }
 
-  flush();
-  return sections.slice(0, 6);
+  flush("Overview");
+
+  // Keep unique readable keys if a README repeats identical headings
+  const seen = new Map<string, number>();
+  return sections.map((sec) => {
+    const count = seen.get(sec.heading) ?? 0;
+    seen.set(sec.heading, count + 1);
+    return count === 0 ? sec : { ...sec, heading: `${sec.heading} (${count + 1})` };
+  });
 }
 
 function extractFallbackSections(readmeText: string): GitHubGuideSection[] {

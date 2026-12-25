@@ -1,11 +1,28 @@
 "use client";
 
-import { ArrowUpRight, Check, ChevronRight, Copy, Terminal } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ChevronRight,
+  Copy,
+  Info,
+  Lightbulb,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { GitHubInstallGuide } from "@/lib/github-guide";
 
 interface InstallGuideProps {
   guide: GitHubInstallGuide;
+}
+
+function slugifyHeading(heading: string, index: number): string {
+  const base = heading
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `readme-${index}-${base || "section"}`;
 }
 
 function CopySnippetButton({ text }: { text: string }) {
@@ -54,7 +71,6 @@ function resolveDocUrl(rawUrl: string, readmeUrl: string): string | null {
     }
     return null;
   } catch {
-    // Resolve relative GitHub README links (e.g. cli-install.md, docs/setup.md)
     try {
       const base = new URL(readmeUrl);
       const resolved = new URL(trimmed, base);
@@ -68,8 +84,26 @@ function resolveDocUrl(rawUrl: string, readmeUrl: string): string | null {
   }
 }
 
+function resolveRawImageUrl(rawUrl: string, readmeUrl: string): string | null {
+  const resolved = resolveDocUrl(rawUrl, readmeUrl);
+  if (!resolved) return null;
+
+  // Convert github.com/owner/repo/blob/branch/path to raw.githubusercontent.com
+  const blobMatch = resolved.match(
+    /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/([^/]+)\/(.+)$/i
+  );
+  if (blobMatch) {
+    const cleanPath = blobMatch[3].replace(/\?raw=true$/i, "");
+    return `https://raw.githubusercontent.com/${blobMatch[1]}/${blobMatch[2]}/${cleanPath}`;
+  }
+  return resolved;
+}
+
+const BADGE_URL_RE =
+  /shields\.io|badgen\.net|codecov\.io|star-history|trendshift|visitorbadge|komarev\.com/i;
+
 /**
- * Strips stray HTML tags while preserving basic bold/summary text.
+ * Strips stray HTML tags while preserving basic text.
  */
 function stripHtmlTags(raw: string): string {
   return raw
@@ -80,12 +114,11 @@ function stripHtmlTags(raw: string): string {
 }
 
 /**
- * Parses inline markdown (`code`, **bold**, [label](url), bare https URLs) and
- * simple HTML tags (<b>, <strong>, <a>) into safe React JSX with zero raw HTML injection.
+ * Parses inline markdown (`code`, **bold**, *italic*, [label](url), bare URLs)
+ * and simple HTML tags (<b>, <strong>, <a>) into safe React JSX.
  */
 function renderInline(input: string, readmeUrl: string): ReactNode[] {
   const normalized = input
-    // Safely convert inline HTML <a href="...">label</a> to markdown links
     .replace(
       /<a\s+[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
       (_m, href: string, label: string) => `[${stripHtmlTags(label)}](${href})`
@@ -98,7 +131,7 @@ function renderInline(input: string, readmeUrl: string): ReactNode[] {
     );
 
   const tokenRe =
-    /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s)<>]+)/g;
+    /(`[^`]+`|\*\*[^*]+\*\*|(?<!\*)\*[^*\s][^*]*\*(?!\*)|\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s)<>]+)/g;
 
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
@@ -126,6 +159,12 @@ function renderInline(input: string, readmeUrl: string): ReactNode[] {
         <strong key={key++} className="font-semibold text-foreground">
           {renderInline(token.slice(2, -2), readmeUrl)}
         </strong>
+      );
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      nodes.push(
+        <em key={key++} className="italic text-foreground/90">
+          {renderInline(token.slice(1, -1), readmeUrl)}
+        </em>
       );
     } else if (token.startsWith("[")) {
       const linkMatch = token.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
@@ -179,10 +218,43 @@ function renderInline(input: string, readmeUrl: string): ReactNode[] {
   return nodes;
 }
 
+const ALERT_STYLES = {
+  NOTE: {
+    label: "Note",
+    icon: Info,
+    wrapper: "border-primary/40 bg-primary/5",
+    title: "text-primary",
+  },
+  TIP: {
+    label: "Tip",
+    icon: Lightbulb,
+    wrapper: "border-emerald-500/40 bg-emerald-500/5",
+    title: "text-emerald-600 dark:text-emerald-400",
+  },
+  IMPORTANT: {
+    label: "Important",
+    icon: Info,
+    wrapper: "border-violet-500/40 bg-violet-500/5",
+    title: "text-violet-600 dark:text-violet-400",
+  },
+  WARNING: {
+    label: "Warning",
+    icon: AlertTriangle,
+    wrapper: "border-amber-500/40 bg-amber-500/5",
+    title: "text-amber-600 dark:text-amber-400",
+  },
+  CAUTION: {
+    label: "Caution",
+    icon: AlertTriangle,
+    wrapper: "border-red-500/40 bg-red-500/5",
+    title: "text-red-600 dark:text-red-400",
+  },
+} as const;
+
 /**
- * Safely renders verbatim GitHub README markdown sections (headings, collapsible
- * <details>/<summary> blocks, tables, fenced code blocks, lists, and inline code)
- * as React JSX with zero raw HTML injection.
+ * Safely renders verbatim GitHub README markdown sections (headings, alerts,
+ * blockquotes, images, collapsible <details>/<summary> blocks, tables, fenced
+ * code blocks, lists, and inline formatting) with zero raw HTML injection.
  */
 function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
   const lines = body.split("\n");
@@ -288,8 +360,17 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       continue;
     }
 
+    // Horizontal rule
+    if (/^(?:[-*_]\s*){3,}$/.test(trimmed)) {
+      blocks.push(<hr key={key++} className="border-border/60" />);
+      i += 1;
+      continue;
+    }
+
     // Fenced code block
-    if (/^\s*```/.test(line)) {
+    const fenceMatch = line.match(/^\s*```([\w+-]*)/);
+    if (fenceMatch) {
+      const lang = fenceMatch[1]?.trim() || "";
       const codeLines: string[] = [];
       i += 1;
       while (i < lines.length && !/^\s*```/.test(lines[i])) {
@@ -304,7 +385,10 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
             key={key++}
             className="relative overflow-hidden rounded-[10px] border border-border bg-background"
           >
-            <div className="flex items-center justify-end border-b border-border/70 bg-surface/40 px-2.5 py-1.5">
+            <div className="flex items-center justify-between border-b border-border/70 bg-surface/40 px-3 py-1.5">
+              <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted">
+                {lang || "code"}
+              </span>
               <CopySnippetButton text={codeText} />
             </div>
             <pre className="overflow-x-auto p-3.5 font-mono text-[13px] leading-relaxed text-foreground">
@@ -313,6 +397,72 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
           </div>
         );
       }
+      continue;
+    }
+
+    // Blockquotes & GitHub Alerts
+    if (trimmed.startsWith(">")) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+        i += 1;
+      }
+      const firstLine = quoteLines[0] ?? "";
+      const alertMatch = firstLine.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+      if (alertMatch) {
+        const alertKey = alertMatch[1].toUpperCase() as keyof typeof ALERT_STYLES;
+        const style = ALERT_STYLES[alertKey];
+        const Icon = style.icon;
+        const rest = quoteLines.slice(1).join("\n").trim();
+        blocks.push(
+          <div
+            key={key++}
+            className={`space-y-1.5 rounded-[10px] border-l-2 px-4 py-3 ${style.wrapper}`}
+          >
+            <p className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${style.title}`}>
+              <Icon size={14} strokeWidth={2} aria-hidden="true" />
+              <span>{style.label}</span>
+            </p>
+            {rest && (
+              <div className="space-y-2 text-[14.5px] leading-relaxed text-foreground/85">
+                {renderSectionBody(rest, readmeUrl)}
+              </div>
+            )}
+          </div>
+        );
+      } else {
+        const quoteBody = quoteLines.join("\n").trim();
+        blocks.push(
+          <blockquote
+            key={key++}
+            className="space-y-2 rounded-r-[10px] border-l-2 border-primary/45 bg-surface/60 px-4 py-2.5 text-[15px] leading-relaxed text-foreground/85"
+          >
+            {renderSectionBody(quoteBody, readmeUrl)}
+          </blockquote>
+        );
+      }
+      continue;
+    }
+
+    // Standalone markdown image
+    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)$/);
+    if (imgMatch) {
+      const alt = imgMatch[1] || "README image";
+      const src = resolveRawImageUrl(imgMatch[2], readmeUrl);
+      if (src && !BADGE_URL_RE.test(src)) {
+        blocks.push(
+          <figure key={key++} className="overflow-hidden rounded-[10px] border border-border bg-background">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt={alt}
+              loading="lazy"
+              className="block h-auto max-h-[420px] w-full object-contain"
+            />
+          </figure>
+        );
+      }
+      i += 1;
       continue;
     }
 
@@ -404,7 +554,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       blocks.push(
         <h4
           key={key++}
-          className="pt-1 text-[14.5px] font-semibold text-foreground"
+          className="pt-1.5 text-[14.5px] font-semibold text-foreground"
         >
           {renderInline(subHeadingMatch[1], readmeUrl)}
         </h4>
@@ -420,10 +570,10 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
     }
 
     // Unordered list block
-    if (/^[-*]\s+/.test(trimmed)) {
+    if (/^[-*+]\s+/.test(trimmed)) {
       const items: string[] = [];
-      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*]\s+/, ""));
+      while (i < lines.length && /^[-*+]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*+]\s+/, ""));
         i += 1;
       }
       blocks.push(
@@ -472,55 +622,84 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
 }
 
 export function InstallGuide({ guide }: InstallGuideProps) {
+  const showToc = guide.sections.length >= 3;
+
   return (
     <section
       aria-labelledby="install-guide-heading"
       className="space-y-5 rounded-[14px] border border-border bg-surface/40 p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3.5">
-        <div className="flex items-center gap-2">
-          <Terminal
-            size={16}
-            strokeWidth={1.75}
-            className="text-primary"
-            aria-hidden="true"
-          />
-          <h2
-            id="install-guide-heading"
-            className="text-[16px] font-semibold text-foreground"
+      <div className="space-y-3 border-b border-border/70 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BookOpen
+              size={16}
+              strokeWidth={1.75}
+              className="text-primary"
+              aria-hidden="true"
+            />
+            <h2
+              id="install-guide-heading"
+              className="text-[16px] font-semibold text-foreground"
+            >
+              README
+            </h2>
+            {guide.source === "ai_summary" && (
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                AI summary of README
+              </span>
+            )}
+          </div>
+          <a
+            href={guide.readmeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-muted underline decoration-border underline-offset-4 hover:text-foreground"
           >
-            Install &amp; usage guide
-          </h2>
-          {guide.source === "ai_summary" && (
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-              AI summary of README
-            </span>
-          )}
+            <span>View on GitHub ({guide.repo})</span>
+            <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
+          </a>
         </div>
-        <a
-          href={guide.readmeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-[12.5px] font-medium text-muted underline decoration-border underline-offset-4 hover:text-foreground"
-        >
-          <span>From {guide.repo} README</span>
-          <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
-        </a>
+
+        {/* Quick-jump section pills for easy scanning */}
+        {showToc && (
+          <nav
+            aria-label="README sections"
+            className="flex flex-wrap gap-1.5"
+          >
+            {guide.sections.map((section, idx) => (
+              <a
+                key={section.heading}
+                href={`#${slugifyHeading(section.heading, idx)}`}
+                className="pressable rounded-full border border-border bg-background px-2.5 py-1 text-[12px] font-medium text-muted transition-colors hover:border-foreground/25 hover:text-foreground"
+              >
+                {section.heading}
+              </a>
+            ))}
+          </nav>
+        )}
       </div>
 
       <div className="divide-y divide-border/60">
         {guide.sections.map((section, idx) => (
-          <div
+          <section
             key={section.heading}
-            className={`space-y-3 ${idx === 0 ? "pb-5" : idx === guide.sections.length - 1 ? "pt-5" : "py-5"}`}
+            id={slugifyHeading(section.heading, idx)}
+            className={`scroll-mt-20 space-y-3 ${
+              idx === 0
+                ? "pb-5"
+                : idx === guide.sections.length - 1
+                  ? "pt-5"
+                  : "py-5"
+            }`}
           >
-            <h3 className="text-[14.5px] font-semibold tracking-tight text-foreground">
+            <h3 className="text-[15px] font-semibold tracking-tight text-foreground">
               {section.heading}
             </h3>
             <div className="space-y-3">
               {renderSectionBody(section.body, guide.readmeUrl)}
             </div>
-          </div>
+          </section>
         ))}
       </div>
     </section>
