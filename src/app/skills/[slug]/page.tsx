@@ -241,7 +241,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 >
                   Summary
                 </h2>
-                <p className="mt-2 text-[15px] leading-relaxed text-foreground/90">
+                <p className="mt-2 max-w-[68ch] text-[15px] leading-relaxed text-foreground/90">
                   {summaryText}
                 </p>
               </div>

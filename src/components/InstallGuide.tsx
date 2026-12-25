@@ -88,7 +88,6 @@ function resolveRawImageUrl(rawUrl: string, readmeUrl: string): string | null {
   const resolved = resolveDocUrl(rawUrl, readmeUrl);
   if (!resolved) return null;
 
-  // Convert github.com/owner/repo/blob/branch/path to raw.githubusercontent.com
   const blobMatch = resolved.match(
     /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/([^/]+)\/(.+)$/i
   );
@@ -100,38 +99,124 @@ function resolveRawImageUrl(rawUrl: string, readmeUrl: string): string | null {
 }
 
 const BADGE_URL_RE =
-  /shields\.io|badgen\.net|codecov\.io|star-history|trendshift|visitorbadge|komarev\.com/i;
+  /shields\.io|badgen\.net|codecov\.io|star-history|trendshift|visitorbadge|komarev\.com|github\.com\/[^/]+\/[^/]+\/(?:workflows|actions)|avatars\.githubusercontent\.com|opencollective|buymeacoffee|ko-fi|badge[s/_.-]/i;
 
-/**
- * Strips stray HTML tags while preserving basic text.
- */
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+}
+
 function stripHtmlTags(raw: string): string {
-  return raw
+  return decodeHtmlEntities(raw)
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<\/?[a-z][a-z0-9]*(?:\s+[^>]*)?>/gi, "")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
 
+function extractAttr(attrs: string, name: string): string | null {
+  const re = new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, "i");
+  return attrs.match(re)?.[1] ?? null;
+}
+
+interface HtmlTableCellMedia {
+  href: string | null;
+  imgSrc: string | null;
+  imgAlt: string;
+  caption: string;
+}
+
+function parseHtmlTable(
+  rawHtml: string,
+  readmeUrl: string
+): {
+  isGallery: boolean;
+  rows: HtmlTableCellMedia[][];
+  textRows: string[][];
+} {
+  const trMatches = [...rawHtml.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
+  const rows: HtmlTableCellMedia[][] = [];
+  const textRows: string[][] = [];
+  let mediaCount = 0;
+  let totalCells = 0;
+
+  for (const tr of trMatches) {
+    const cellMatches = [
+      ...tr[1].matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)>/gi),
+    ];
+    if (cellMatches.length === 0) continue;
+
+    const mediaRow: HtmlTableCellMedia[] = [];
+    const textRow: string[] = [];
+
+    for (const cm of cellMatches) {
+      totalCells += 1;
+      const inner = cm[1] ?? "";
+      const imgTag = inner.match(/<img\b([^>]*)>/i);
+      const rawImgSrc = imgTag ? extractAttr(imgTag[1], "src") : null;
+      const imgSrc = rawImgSrc ? resolveRawImageUrl(rawImgSrc, readmeUrl) : null;
+      const imgAlt = imgTag ? extractAttr(imgTag[1], "alt") || "" : "";
+
+      const linkTag = inner.match(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>/i);
+      const href = linkTag ? resolveDocUrl(linkTag[1], readmeUrl) : null;
+
+      const caption = stripHtmlTags(inner);
+      if (imgSrc && !BADGE_URL_RE.test(imgSrc)) {
+        mediaCount += 1;
+      }
+      mediaRow.push({ href, imgSrc, imgAlt, caption });
+      textRow.push(inner.trim());
+    }
+
+    rows.push(mediaRow);
+    textRows.push(textRow);
+  }
+
+  return {
+    isGallery: totalCells > 0 && mediaCount / totalCells >= 0.5,
+    rows,
+    textRows,
+  };
+}
+
 /**
- * Parses inline markdown (`code`, **bold**, *italic*, [label](url), bare URLs)
- * and simple HTML tags (<b>, <strong>, <a>) into safe React JSX.
+ * Parses inline markdown (`code`, **bold**, *italic*, _italic_, [label](url),
+ * bare URLs) and simple HTML tags (<b>, <strong>, <a>) into safe React JSX.
  */
 function renderInline(input: string, readmeUrl: string): ReactNode[] {
-  const normalized = input
+  const normalized = decodeHtmlEntities(input)
+    // Remove linked images & badge links that would otherwise collapse to [](url)
+    .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    // Safely convert inline HTML <a href="...">...</a>: drop if anchor only held an image/empty label
     .replace(
       /<a\s+[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-      (_m, href: string, label: string) => `[${stripHtmlTags(label)}](${href})`
+      (_m, href: string, inner: string) => {
+        const label = stripHtmlTags(inner);
+        return label ? `[${label}](${href})` : "";
+      }
     )
+    // Drop any empty markdown links like [](https://...) or [](LICENSE)
+    .replace(/\[\s*\]\([^)]*\)/g, "")
     .replace(/<\/?(?:b|strong)>/gi, "**")
+    .replace(/<\/?(?:i|em)>/gi, "*")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(
-      /<\/?(?:p|div|span|details|summary|em|i|code|kbd|sup|sub|small)(?:\s+[^>]*)?>/gi,
+      /<\/?(?:p|div|span|details|summary|code|kbd|sup|sub|small|picture|source|img|center|table|thead|tbody|tr|td|th)(?:\s+[^>]*)?>/gi,
       ""
-    );
+    )
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  if (!normalized) return [];
 
   const tokenRe =
-    /(`[^`]+`|\*\*[^*]+\*\*|(?<!\*)\*[^*\s][^*]*\*(?!\*)|\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s)<>]+)/g;
+    /(`[^`]+`|\*\*[^*]+\*\*|(?<!\*)\*[^*\s][^*]*\*(?!\*)|(?<!\w)_[^_\s][^_]*_(?!\w)|\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s)<>]+)/g;
 
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
@@ -160,7 +245,10 @@ function renderInline(input: string, readmeUrl: string): ReactNode[] {
           {renderInline(token.slice(2, -2), readmeUrl)}
         </strong>
       );
-    } else if (token.startsWith("*") && token.endsWith("*")) {
+    } else if (
+      (token.startsWith("*") && token.endsWith("*")) ||
+      (token.startsWith("_") && token.endsWith("_"))
+    ) {
       nodes.push(
         <em key={key++} className="italic text-foreground/90">
           {renderInline(token.slice(1, -1), readmeUrl)}
@@ -253,8 +341,9 @@ const ALERT_STYLES = {
 
 /**
  * Safely renders verbatim GitHub README markdown sections (headings, alerts,
- * blockquotes, images, collapsible <details>/<summary> blocks, tables, fenced
- * code blocks, lists, and inline formatting) with zero raw HTML injection.
+ * blockquotes, HTML/markdown tables, media grids, images, collapsible
+ * <details>/<summary> blocks, fenced code blocks, lists, and inline formatting)
+ * with zero raw HTML injection and comfortable reading measure (max-w-[68ch]).
  */
 function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
   const lines = body.split("\n");
@@ -265,6 +354,120 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
   while (i < lines.length) {
     const line = lines[i];
     const trimmed = line.trim();
+
+    // Skip raw <picture>...</picture> blocks (logos/headers already shown in hero)
+    if (/^<picture\b/i.test(trimmed)) {
+      i += 1;
+      while (i < lines.length && !/<\/picture>/i.test(lines[i])) {
+        i += 1;
+      }
+      i += 1;
+      continue;
+    }
+
+    // Parse raw HTML <table>...</table> blocks into clean gallery grids or tables
+    if (/^<table\b/i.test(trimmed)) {
+      const tableLines: string[] = [line];
+      i += 1;
+      while (i < lines.length && !/<\/table>/i.test(tableLines[tableLines.length - 1])) {
+        tableLines.push(lines[i]);
+        i += 1;
+      }
+      const parsed = parseHtmlTable(tableLines.join("\n"), readmeUrl);
+      if (parsed.isGallery) {
+        const items = parsed.rows
+          .flat()
+          .filter((cell) => cell.imgSrc || cell.caption);
+        if (items.length > 0) {
+          blocks.push(
+            <div
+              key={key++}
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {items.map((item, idx) => {
+                const cardContent = (
+                  <>
+                    {item.imgSrc && (
+                      <div className="aspect-video w-full overflow-hidden bg-surface">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.imgSrc}
+                          alt={item.imgAlt || item.caption || "Showcase preview"}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                        />
+                      </div>
+                    )}
+                    {item.caption && (
+                      <div className="flex items-center justify-between gap-2 px-3 py-2">
+                        <span className="line-clamp-2 text-[13px] font-medium text-foreground">
+                          {item.caption}
+                        </span>
+                        {item.href && (
+                          <ArrowUpRight
+                            size={13}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="shrink-0 text-muted group-hover:text-primary"
+                          />
+                        )}
+                      </div>
+                    )}
+                  </>
+                );
+
+                return item.href ? (
+                  <a
+                    key={idx}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group overflow-hidden rounded-[10px] border border-border bg-background transition-colors hover:border-foreground/25"
+                  >
+                    {cardContent}
+                  </a>
+                ) : (
+                  <div
+                    key={idx}
+                    className="group overflow-hidden rounded-[10px] border border-border bg-background"
+                  >
+                    {cardContent}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+      } else if (parsed.textRows.length > 0) {
+        blocks.push(
+          <div
+            key={key++}
+            className="overflow-x-auto rounded-[10px] border border-border bg-background"
+          >
+            <table className="w-full border-collapse text-left text-[14.5px]">
+              <tbody className="divide-y divide-border/70">
+                {parsed.textRows.map((row, rIdx) => (
+                  <tr
+                    key={rIdx}
+                    className="transition-colors hover:bg-surface/35"
+                  >
+                    {row.map((cell, cIdx) => (
+                      <td
+                        key={cIdx}
+                        className="px-4 py-3 align-top leading-relaxed text-foreground/85"
+                      >
+                        {renderInline(cell, readmeUrl)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      }
+      continue;
+    }
 
     // Collapsible <details> ... <summary>...</summary> ... </details>
     if (/^<details(?:\s+[^>]*)?>$/i.test(trimmed)) {
@@ -346,7 +549,10 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
         );
       } else if (stripHtmlTags(cleanSummary)) {
         blocks.push(
-          <p key={key++} className="text-[15px] font-medium text-foreground">
+          <p
+            key={key++}
+            className="max-w-[68ch] text-[15px] font-medium text-foreground"
+          >
             {renderInline(cleanSummary, readmeUrl)}
           </p>
         );
@@ -354,8 +560,22 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       continue;
     }
 
-    // Stray closing </details> or standalone <summary> tags
-    if (/^<\/?(?:details|summary)(?:\s+[^>]*)?>$/i.test(trimmed)) {
+    // Stray HTML container / void tags
+    if (
+      /^<\/?(?:details|summary|div|p|center|source|picture|br|table|thead|tbody|tr|td|th|img)(?:\s+[^>]*)?\/?>$/i.test(
+        trimmed
+      )
+    ) {
+      i += 1;
+      continue;
+    }
+
+    // Skip empty markdown image-links like [](https://...) or badge-only lines
+    if (
+      /^(?:\[\s*\]\([^)]*\)\s*|\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)\s*|!\[[^\]]*\]\([^)]*shields\.io[^)]*\)\s*)+$/i.test(
+        trimmed
+      )
+    ) {
       i += 1;
       continue;
     }
@@ -367,7 +587,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       continue;
     }
 
-    // Fenced code block
+    // Fenced code block (stays full width for easy copy/reading)
     const fenceMatch = line.match(/^\s*```([\w+-]*)/);
     if (fenceMatch) {
       const lang = fenceMatch[1]?.trim() || "";
@@ -408,7 +628,9 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
         i += 1;
       }
       const firstLine = quoteLines[0] ?? "";
-      const alertMatch = firstLine.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+      const alertMatch = firstLine.match(
+        /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i
+      );
       if (alertMatch) {
         const alertKey = alertMatch[1].toUpperCase() as keyof typeof ALERT_STYLES;
         const style = ALERT_STYLES[alertKey];
@@ -417,9 +639,11 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
         blocks.push(
           <div
             key={key++}
-            className={`space-y-1.5 rounded-[10px] border-l-2 px-4 py-3 ${style.wrapper}`}
+            className={`max-w-[68ch] space-y-1.5 rounded-[10px] border-l-2 px-4 py-3 ${style.wrapper}`}
           >
-            <p className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${style.title}`}>
+            <p
+              className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${style.title}`}
+            >
               <Icon size={14} strokeWidth={2} aria-hidden="true" />
               <span>{style.label}</span>
             </p>
@@ -435,7 +659,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
         blocks.push(
           <blockquote
             key={key++}
-            className="space-y-2 rounded-r-[10px] border-l-2 border-primary/45 bg-surface/60 px-4 py-2.5 text-[15px] leading-relaxed text-foreground/85"
+            className="max-w-[68ch] space-y-2 rounded-r-[10px] border-l-2 border-primary/45 bg-surface/60 px-4 py-2.5 text-[15px] leading-relaxed text-foreground/85"
           >
             {renderSectionBody(quoteBody, readmeUrl)}
           </blockquote>
@@ -445,13 +669,18 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
     }
 
     // Standalone markdown image
-    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)$/);
+    const imgMatch = trimmed.match(
+      /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)$/
+    );
     if (imgMatch) {
       const alt = imgMatch[1] || "README image";
       const src = resolveRawImageUrl(imgMatch[2], readmeUrl);
       if (src && !BADGE_URL_RE.test(src)) {
         blocks.push(
-          <figure key={key++} className="overflow-hidden rounded-[10px] border border-border bg-background">
+          <figure
+            key={key++}
+            className="overflow-hidden rounded-[10px] border border-border bg-background"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
@@ -466,7 +695,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       continue;
     }
 
-    // Markdown table
+    // Markdown table (stays full width for scannability)
     if (
       trimmed.startsWith("|") &&
       i + 1 < lines.length &&
@@ -520,7 +749,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
                         key={cIdx}
                         className={`px-4 py-3 align-top leading-relaxed ${
                           isFirstCol
-                            ? "whitespace-nowrap font-medium text-foreground"
+                            ? "font-medium text-foreground"
                             : "text-foreground/85"
                         }`}
                       >
@@ -554,7 +783,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       blocks.push(
         <h4
           key={key++}
-          className="pt-1.5 text-[14.5px] font-semibold text-foreground"
+          className="max-w-[68ch] pt-1.5 text-[14.5px] font-semibold text-foreground"
         >
           {renderInline(subHeadingMatch[1], readmeUrl)}
         </h4>
@@ -579,7 +808,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       blocks.push(
         <ul
           key={key++}
-          className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-foreground/85 marker:text-primary/60"
+          className="max-w-[68ch] list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-foreground/85 marker:text-primary/60"
         >
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item, readmeUrl)}</li>
@@ -599,7 +828,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       blocks.push(
         <ol
           key={key++}
-          className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-foreground/85 marker:font-medium marker:text-primary/70"
+          className="max-w-[68ch] list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-foreground/85 marker:font-medium marker:text-primary/70"
         >
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item, readmeUrl)}</li>
@@ -609,12 +838,18 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       continue;
     }
 
-    // Regular paragraph
-    blocks.push(
-      <p key={key++} className="text-[15px] leading-relaxed text-foreground/85">
-        {renderInline(trimmed, readmeUrl)}
-      </p>
-    );
+    // Regular paragraph (constrained to comfortable 68ch reading measure)
+    const rendered = renderInline(trimmed, readmeUrl);
+    if (rendered.length > 0) {
+      blocks.push(
+        <p
+          key={key++}
+          className="max-w-[68ch] text-[15px] leading-relaxed text-foreground/85"
+        >
+          {rendered}
+        </p>
+      );
+    }
     i += 1;
   }
 
