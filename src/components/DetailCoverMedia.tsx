@@ -42,7 +42,7 @@ export function DetailCoverMedia({
       src={imageUrl}
       alt={title}
       onError={() => setFailed(true)}
-      className="block h-full w-full object-cover"
+      className="block h-full w-full object-contain object-center"
     />
   );
 }
