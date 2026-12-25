@@ -169,7 +169,7 @@ function getInstallPrompt(skill: SkillWithAuthor): string {
       >
         <Link
           href={`/skills/${skill.slug}`}
-          prefetch={true}
+          prefetch={false}
           aria-label={`View ${skill.title}`}
           className="relative block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
         >

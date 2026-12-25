@@ -34,7 +34,6 @@ import {
 } from "@/lib/ingest/compatibility";
 import {
   formatWebsiteLabel,
-  getAiWhenToUse,
   getGitHubInstallGuide,
   getGitHubRepoLicense,
   getGitHubRepoStats,
@@ -175,23 +174,12 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
     : buildExcerpt(skill.instructions, 420);
 
   const useCases = skill.use_cases ?? [];
-  const aiGuidance = await getAiWhenToUse(
-    skill.slug,
-    skill.title,
-    summaryText,
-    skillDoc?.bodyMarkdown || skill.instructions || ""
-  );
-
+  // Prefer extracted SKILL.md guidance or stored use_cases (0 AI calls on page views/crawls)
   const whenToUse =
-    aiGuidance && aiGuidance.whenToUse.length > 0
-      ? aiGuidance.whenToUse
-      : skillDoc && skillDoc.whenToUse.length > 0
-        ? skillDoc.whenToUse
-        : useCases;
-  const whenNotToUse =
-    aiGuidance && aiGuidance.whenNotToUse.length > 0
-      ? aiGuidance.whenNotToUse
-      : (skillDoc?.whenNotToUse ?? []);
+    skillDoc && skillDoc.whenToUse.length > 0
+      ? skillDoc.whenToUse
+      : useCases;
+  const whenNotToUse = skillDoc?.whenNotToUse ?? [];
 
   const compatibilityMap =
     skill.agent_compatibility &&
