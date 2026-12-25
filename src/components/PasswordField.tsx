@@ -174,14 +174,11 @@ export function PasswordField({
         </p>
       )}
 
-      {/* Live strength bar + requirements checklist */}
+      {/* Compact strength bar + soft rounded requirement pills */}
       {showRequirements && (focused || hasValue) && (
-        <div
-          id={`${id}-requirements`}
-          className="space-y-2 rounded-[10px] border border-border/80 bg-surface/50 p-3"
-        >
-          {/* 4-segment strength bar */}
-          <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+        <div id={`${id}-requirements`} className="space-y-2 pt-0.5">
+          {/* Thin 4-segment strength bar */}
+          <div className="grid grid-cols-4 gap-1" aria-hidden="true">
             {[1, 2, 3, 4].map((step) => (
               <span
                 key={step}
@@ -194,52 +191,48 @@ export function PasswordField({
             ))}
           </div>
 
-          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {validation.checks.map((check) => (
-              <li
-                key={check.id}
-                className={`flex items-center gap-1.5 text-[12px] transition-colors ${
-                  check.passed
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-muted"
-                }`}
-              >
-                {check.passed ? (
-                  <Check
-                    size={12.5}
-                    strokeWidth={2.25}
-                    className="shrink-0"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Circle
-                    size={10}
-                    strokeWidth={1.75}
-                    className="shrink-0 opacity-55"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{check.label}</span>
-              </li>
-            ))}
+          <ul className="flex flex-wrap gap-1.5" aria-label="Password requirements">
+            {validation.checks.map((check) => {
+              const shortLabel =
+                check.id === "length"
+                  ? "12+ chars"
+                  : check.id === "upper"
+                    ? "A–Z"
+                    : check.id === "lower"
+                      ? "a–z"
+                      : check.id === "number"
+                        ? "0–9"
+                        : "!@#$";
+              return (
+                <li
+                  key={check.id}
+                  title={check.label}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium transition-colors duration-150 ${
+                    check.passed
+                      ? "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
+                      : "bg-surface text-muted"
+                  }`}
+                >
+                  {check.passed ? (
+                    <Check
+                      size={11}
+                      strokeWidth={2.5}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Circle
+                      size={8}
+                      strokeWidth={2}
+                      className="shrink-0 opacity-50"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{shortLabel}</span>
+                </li>
+              );
+            })}
           </ul>
-
-          {hasValue && !validation.isValid && validation.suggestions[0] && (
-            <p className="text-[11.5px] text-amber-600 dark:text-amber-400">
-              Tip: {validation.suggestions[0]}.
-            </p>
-          )}
-
-          {validation.isValid && (
-            <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-emerald-600 dark:text-emerald-400">
-              <Check size={12.5} strokeWidth={2.25} aria-hidden="true" />
-              <span>Password meets all requirements.</span>
-            </p>
-          )}
-
-          <p className="text-[11px] text-muted/80">
-            Don&apos;t reuse passwords from other sites.
-          </p>
         </div>
       )}
     </div>

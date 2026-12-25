@@ -1,13 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  AlertCircle,
-  Check,
-  Copy,
-  MailCheck,
-  X,
-} from "lucide-react";
+import { AlertCircle, MailCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -24,16 +17,15 @@ import {
   TurnstileWidget,
 } from "@/components/TurnstileWidget";
 import type { SupportedAgent } from "@/lib/agents";
-import type { SkillCategory } from "@/types/database";
 
 type AuthMode = "signup" | "signin";
 
 /** Reuse the exact 2x2 masonry logo icon from Sidebar.tsx. */
-function LogoMark() {
+function LogoMark({ size = 18 }: { size?: number }) {
   return (
     <svg
-      width="18"
-      height="18"
+      width={size}
+      height={size}
       viewBox="0 0 20 20"
       fill="currentColor"
       aria-hidden="true"
@@ -49,7 +41,7 @@ function LogoMark() {
 
 function GoogleIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -73,8 +65,8 @@ function GoogleIcon() {
 function GitHubIcon() {
   return (
     <svg
-      width="18"
-      height="18"
+      width="17"
+      height="17"
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
@@ -88,188 +80,12 @@ function GitHubIcon() {
   );
 }
 
-interface Specimen {
-  id: string;
-  tabLabel: string;
-  category: SkillCategory;
-  name: string;
-  repo: string;
-  license: string;
-  summary: string;
-  command: string;
-  agents: SupportedAgent[];
-}
-
-const SPECIMENS: Specimen[] = [
-  {
-    id: "design",
-    tabLabel: "Design",
-    category: "Design",
-    name: "frontend-design",
-    repo: "anthropics/skills",
-    license: "MIT",
-    summary:
-      "Clear type hierarchy, restrained color, and distinctive layouts that avoid templated defaults.",
-    command: "npx skills add anthropics/skills --skill frontend-design",
-    agents: ["Claude Code", "Cursor", "Codex", "Gemini CLI"],
-  },
-  {
-    id: "coding",
-    tabLabel: "Coding",
-    category: "Coding",
-    name: "fix-layout-shift",
-    repo: "emilkowalski/skills",
-    license: "MIT",
-    summary:
-      "Audits pages on slow connections, isolates elements that jump on load or click, and fixes the root cause.",
-    command: "npx skills add emilkowalski/skills --skill fix-layout-shift",
-    agents: ["Claude Code", "Cursor", "GitHub Copilot", "Codex"],
-  },
-  {
-    id: "video",
-    tabLabel: "Video Editing",
-    category: "Video Editing",
-    name: "analyze-video-editing",
-    repo: "gitethanwoo/video-editing",
-    license: "MIT",
-    summary:
-      "Breaks down cuts, pacing, dialogue, subtitles, and transitions into a structured editorial timeline.",
-    command:
-      "npx skills add gitethanwoo/video-editing --skill analyze-video-editing",
-    agents: ["Claude Code", "Codex", "OpenCode"],
-  },
+const FEATURED_AGENTS: SupportedAgent[] = [
+  "Claude Code",
+  "Codex",
+  "Cursor",
+  "Gemini CLI",
 ];
-
-function SpecimenShowcase() {
-  const [activeId, setActiveId] = useState<string>(SPECIMENS[0].id);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const active = SPECIMENS.find((s) => s.id === activeId) ?? SPECIMENS[0];
-
-  async function handleCopyCommand(specimen: Specimen) {
-    try {
-      await navigator.clipboard.writeText(specimen.command);
-      setCopiedId(specimen.id);
-      window.setTimeout(() => setCopiedId(null), 1600);
-    } catch {
-      // Ignore clipboard failures
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-[16px] border border-border bg-background shadow-[0_24px_56px_-28px_rgba(15,23,42,0.22)]">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={active.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ type: "spring", bounce: 0, duration: 0.32 }}
-            className="p-6"
-          >
-            {/* Header row */}
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[12px] font-medium text-primary">
-                {active.category}
-              </span>
-              <span className="text-[12px] tabular-nums text-muted">
-                {active.license} · Verified source
-              </span>
-            </div>
-
-            {/* Skill title & repo */}
-            <h3 className="mt-3 text-[21px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
-              {active.name}
-            </h3>
-            <p className="mt-0.5 font-mono text-[12px] text-muted">
-              {active.repo}
-            </p>
-
-            {/* Concise description */}
-            <p className="mt-3.5 max-w-[46ch] text-[14px] leading-relaxed text-foreground/80">
-              {active.summary}
-            </p>
-
-            {/* GitHub-style install command bar */}
-            <div className="mt-5 flex items-center justify-between gap-3 rounded-[8px] bg-surface px-3.5 py-2.5">
-              <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[12px] whitespace-nowrap text-foreground">
-                {active.command}
-              </code>
-              <button
-                type="button"
-                onClick={() => void handleCopyCommand(active)}
-                aria-label="Copy install command"
-                className="pressable inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
-              >
-                {copiedId === active.id ? (
-                  <Check
-                    size={13.5}
-                    strokeWidth={2.25}
-                    className="text-emerald-600 dark:text-emerald-400"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Copy size={13.5} strokeWidth={1.75} aria-hidden="true" />
-                )}
-              </button>
-            </div>
-
-            {/* Real agent logos strip */}
-            <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
-              <span className="text-[12px] text-muted">Compatible with</span>
-              <div className="flex items-center gap-2 text-foreground/80">
-                {active.agents.map((agent) => (
-                  <span
-                    key={agent}
-                    title={agent}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border/70 bg-surface/60"
-                  >
-                    <AgentIcon agent={agent} size={13} />
-                  </span>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Quiet category tabs underneath to inspect real specimens */}
-      <div
-        role="tablist"
-        aria-label="Preview skill categories"
-        className="flex items-center gap-5 px-1"
-      >
-        {SPECIMENS.map((item) => {
-          const isActive = item.id === active.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveId(item.id)}
-              className={`relative pb-1.5 text-[13px] font-medium transition-colors ${
-                isActive
-                  ? "text-foreground"
-                  : "text-muted hover:text-foreground/80"
-              }`}
-            >
-              <span>{item.tabLabel}</span>
-              {isActive && (
-                <motion.span
-                  layoutId="auth-specimen-indicator"
-                  transition={{ type: "spring", bounce: 0, duration: 0.32 }}
-                  className="absolute right-0 bottom-0 left-0 h-[1.5px] rounded-full bg-primary"
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 export function AuthPageClient() {
   const router = useRouter();
@@ -334,7 +150,9 @@ export function AuthPageClient() {
     setError(null);
 
     if (!isValidEmailFormat(emailTrimmed)) {
-      setError("Please enter a valid email address (for example, name@domain.com).");
+      setError(
+        "Please enter a valid email address (for example, name@domain.com)."
+      );
       return;
     }
 
@@ -470,25 +288,98 @@ export function AuthPageClient() {
         <X size={18} strokeWidth={1.75} aria-hidden="true" />
       </Link>
 
-      {/* Left panel: Clean auth form */}
-      <div className="flex min-h-screen flex-col justify-between px-6 py-8 sm:px-10 lg:px-14 xl:px-20">
+      {/* LEFT PANEL: Framed frosted electric-blue glass panel */}
+      <aside className="hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[22px] border border-border/60 bg-[#f4f6ff] p-9 dark:bg-[#0d1222]">
+          {/* Soft translucent blue glass spheres & sweeping arcs */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            {/* Large sweeping upper frosted arc */}
+            <div className="absolute -top-[18%] -left-[20%] h-[78%] w-[108%] rounded-full border border-white/70 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.92)_0%,rgba(219,227,255,0.52)_58%,rgba(199,210,254,0.28)_100%)] shadow-[inset_0_-18px_40px_rgba(59,70,242,0.06)] dark:border-white/10 dark:bg-[radial-gradient(circle_at_30%_25%,rgba(99,112,255,0.18)_0%,rgba(30,41,89,0.28)_60%,rgba(13,18,34,0.1)_100%)]" />
+
+            {/* Mid-right electric-blue luminous orb */}
+            <div className="absolute top-[28%] right-[8%] h-[180px] w-[180px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#8fa2ff_0%,#3b46f2_58%,#2732d6_100%)] opacity-85 shadow-[0_24px_60px_-10px_rgba(59,70,242,0.45)] blur-[1px] dark:opacity-75" />
+
+            {/* Lower-right large frosted glass overlay sphere */}
+            <div className="absolute -right-[22%] -bottom-[14%] h-[68%] w-[78%] rounded-full border border-white/75 bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.72)_0%,rgba(222,230,255,0.45)_52%,rgba(191,203,255,0.34)_100%)] backdrop-blur-[18px] dark:border-white/10 dark:bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.08)_0%,rgba(59,70,242,0.14)_60%,rgba(13,18,34,0.28)_100%)]" />
+
+            {/* Small left-edge electric-blue accent orb */}
+            <div className="absolute bottom-[36%] -left-[6%] h-[96px] w-[96px] rounded-full bg-[radial-gradient(circle_at_40%_30%,#96a8ff_0%,#3b46f2_70%)] opacity-80 blur-[0.5px] dark:opacity-65" />
+          </div>
+
+          {/* Top-left brand mark */}
+          <Link
+            href="/"
+            className="relative z-10 inline-flex w-fit items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground"
+          >
+            <LogoMark size={18} />
+            <span>Skills Gallery</span>
+          </Link>
+
+          {/* Bottom editorial copy + translucent summary strip */}
+          <div className="relative z-10 space-y-5">
+            <div className="max-w-[440px]">
+              <h2 className="text-[24px] leading-[1.2] font-semibold tracking-[-0.025em] text-foreground">
+                Find proven AI skills, all in one place
+              </h2>
+              <ul className="mt-2.5 space-y-1 text-[13.5px] leading-relaxed text-foreground/65">
+                <li>Every skill links straight to its original GitHub source.</li>
+                <li>Clear compatibility badges for 7 major AI agents.</li>
+                <li>Fresh daily sync with clean, readable README previews.</li>
+              </ul>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-[14px] border border-white/70 bg-white/55 px-4 py-3 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]">
+              <div className="flex shrink-0 items-center -space-x-2">
+                {FEATURED_AGENTS.map((agent) => (
+                  <span
+                    key={agent}
+                    title={agent}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#f4f6ff] bg-background text-foreground shadow-xs dark:border-[#0d1222]"
+                  >
+                    <AgentIcon agent={agent} size={15} />
+                  </span>
+                ))}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-semibold text-foreground tabular-nums">
+                  1,600+ curated skills
+                </p>
+                <p className="truncate text-[12px] text-foreground/60">
+                  Built for Claude Code, Codex, Cursor, and more.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* RIGHT PANEL: Clean centered login / signup form */}
+      <div className="flex min-h-screen flex-col justify-between px-6 py-8 sm:px-10 lg:justify-center lg:px-14 xl:px-20">
+        {/* Mobile-only brand link */}
         <Link
           href="/"
-          className="inline-flex w-fit items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground"
+          className="inline-flex w-fit items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground lg:hidden"
         >
-          <LogoMark />
+          <LogoMark size={18} />
           <span>Skills Gallery</span>
         </Link>
 
-        <div className="mx-auto my-10 w-full max-w-[400px]">
-          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-foreground">
-            {mode === "signup" ? "Create your account" : "Welcome back"}
-          </h1>
-          <p className="mt-1.5 text-[14.5px] text-muted">
-            {mode === "signup"
-              ? "Save, like, and submit AI skills across your favorite agents."
-              : "Sign in to access your saved skills and account settings."}
-          </p>
+        <div className="mx-auto my-auto w-full max-w-[390px] py-6">
+          <div className="flex flex-col items-center text-center">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[12px] border border-border bg-surface/60">
+              <LogoMark size={20} />
+            </div>
+            <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em] text-foreground">
+              {mode === "signup"
+                ? "Create your account"
+                : "Welcome to Skills Gallery"}
+            </h1>
+            <p className="mt-1 text-[14px] text-muted">
+              {mode === "signup"
+                ? "Create your account to get started."
+                : "Sign in to access your saved skills and settings."}
+            </p>
+          </div>
 
           {/* Mode toggle */}
           <div className="mt-5 grid grid-cols-2 rounded-[10px] border border-border bg-surface/60 p-1">
@@ -525,12 +416,12 @@ export function AuthPageClient() {
           </div>
 
           {/* OAuth buttons */}
-          <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
             <button
               type="button"
               disabled={loadingProvider !== null}
               onClick={() => void handleOAuth("google")}
-              className="btn-secondary flex w-full items-center justify-center gap-2 px-3 py-2.5 text-[13.5px] font-medium disabled:opacity-60"
+              className="btn-secondary flex w-full items-center justify-center gap-2 px-3 py-2 text-[13.5px] font-medium disabled:opacity-60"
             >
               <GoogleIcon />
               <span>
@@ -542,7 +433,7 @@ export function AuthPageClient() {
               type="button"
               disabled={loadingProvider !== null}
               onClick={() => void handleOAuth("github")}
-              className="btn-secondary flex w-full items-center justify-center gap-2 px-3 py-2.5 text-[13.5px] font-medium disabled:opacity-60"
+              className="btn-secondary flex w-full items-center justify-center gap-2 px-3 py-2 text-[13.5px] font-medium disabled:opacity-60"
             >
               <GitHubIcon />
               <span>
@@ -551,10 +442,10 @@ export function AuthPageClient() {
             </button>
           </div>
 
-          <div className="my-5 flex items-center gap-3">
+          <div className="my-4 flex items-center gap-3">
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
             <span className="text-[11px] font-medium tracking-wider text-muted uppercase">
-              or
+              Or
             </span>
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
           </div>
@@ -576,14 +467,14 @@ export function AuthPageClient() {
           ) : (
             <form
               onSubmit={(e) => void handleEmailSubmit(e)}
-              className="space-y-4"
+              className="space-y-3"
             >
               {mode === "signup" && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="auth-first-name"
-                      className="mb-1.5 block text-[12.5px] font-medium text-muted"
+                      className="mb-1 block text-[12px] font-medium text-muted"
                     >
                       First name
                     </label>
@@ -594,13 +485,13 @@ export function AuthPageClient() {
                       onChange={(e) => setFirstName(e.target.value)}
                       autoComplete="given-name"
                       placeholder="Luke"
-                      className="w-full rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+                      className="w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[14px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="auth-last-name"
-                      className="mb-1.5 block text-[12.5px] font-medium text-muted"
+                      className="mb-1 block text-[12px] font-medium text-muted"
                     >
                       Last name
                     </label>
@@ -611,7 +502,7 @@ export function AuthPageClient() {
                       onChange={(e) => setLastName(e.target.value)}
                       autoComplete="family-name"
                       placeholder="Dalton"
-                      className="w-full rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+                      className="w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[14px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -620,7 +511,7 @@ export function AuthPageClient() {
               <div>
                 <label
                   htmlFor="auth-email"
-                  className="mb-1.5 block text-[12.5px] font-medium text-muted"
+                  className="mb-1 block text-[12px] font-medium text-muted"
                 >
                   Email
                 </label>
@@ -632,14 +523,14 @@ export function AuthPageClient() {
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
                   placeholder="you@company.com"
-                  className={`w-full rounded-[10px] border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground transition-colors placeholder:text-muted/60 focus:ring-2 focus:outline-none ${
+                  className={`w-full rounded-[10px] border bg-background px-3 py-2 text-[14px] text-foreground transition-colors placeholder:text-muted/60 focus:ring-2 focus:outline-none ${
                     showTempWarning
                       ? "border-red-500/70 focus:border-red-500 focus:ring-red-500/15"
                       : "border-border focus:border-primary focus:ring-primary/15"
                   }`}
                 />
                 {showTempWarning && (
-                  <p className="mt-1.5 flex items-start gap-1.5 text-[12px] text-red-500">
+                  <p className="mt-1 flex items-start gap-1.5 text-[12px] text-red-500">
                     <AlertCircle
                       size={13.5}
                       strokeWidth={1.85}
@@ -673,17 +564,14 @@ export function AuthPageClient() {
               />
 
               {mode === "signup" && (
-                <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-muted">
+                <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
                   <input
                     type="checkbox"
                     checked={optOutUpdates}
                     onChange={(e) => setOptOutUpdates(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
+                    className="h-3.5 w-3.5 rounded border-border accent-primary"
                   />
-                  <span>
-                    I don&apos;t want to receive emails about Skills Gallery
-                    updates and featured skills.
-                  </span>
+                  <span>Skip product update emails.</span>
                 </label>
               )}
 
@@ -697,10 +585,10 @@ export function AuthPageClient() {
               {error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-[10px] border border-red-500/25 bg-red-500/5 px-3.5 py-2.5 text-[13px] leading-snug text-red-500"
+                  className="flex items-start gap-2 rounded-[10px] border border-red-500/25 bg-red-500/5 px-3 py-2 text-[12.5px] leading-snug text-red-500"
                 >
                   <AlertCircle
-                    size={15}
+                    size={14}
                     strokeWidth={1.85}
                     className="mt-0.5 shrink-0"
                     aria-hidden="true"
@@ -716,7 +604,7 @@ export function AuthPageClient() {
                   showTempWarning ||
                   (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)
                 }
-                className="btn-primary flex w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[14.5px] font-medium disabled:opacity-60"
+                className="btn-primary flex w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[14px] font-medium disabled:opacity-60"
               >
                 {loadingProvider === "email"
                   ? mode === "signup"
@@ -729,13 +617,13 @@ export function AuthPageClient() {
             </form>
           )}
 
-          <p className="mt-5 text-[12.5px] leading-relaxed text-muted">
+          <p className="mt-4 text-center text-[12px] leading-relaxed text-muted">
             By continuing, you agree to our{" "}
             <Link
               href="/terms"
               className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
             >
-              Terms of Service
+              Terms
             </Link>{" "}
             and{" "}
             <Link
@@ -748,53 +636,10 @@ export function AuthPageClient() {
           </p>
         </div>
 
-        <p className="text-[12px] text-muted">
+        <p className="text-center text-[11.5px] text-muted lg:hidden">
           Same email across Google, GitHub, and email links automatically.
         </p>
       </div>
-
-      {/* Right panel: Editorial neutral gallery canvas + single interactive specimen */}
-      <aside className="relative hidden flex-col justify-between border-l border-border bg-surface/65 px-12 py-12 lg:sticky lg:top-0 lg:flex lg:h-screen xl:px-16">
-        <div className="max-w-[460px] pr-10">
-          <h2 className="text-[clamp(1.75rem,2.5vw,2.25rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-foreground">
-            Find the skill.
-            <br />
-            Skip the guesswork.
-          </h2>
-          <p className="mt-3 max-w-[42ch] text-[15px] leading-relaxed text-muted">
-            Curated <code className="font-mono text-[13px] text-foreground/85">SKILL.md</code>{" "}
-            workflows with verified compatibility, clean README previews, and
-            direct links to every source repository.
-          </p>
-        </div>
-
-        {/* Single calm interactive skill specimen */}
-        <div className="my-8 max-w-[520px]">
-          <SpecimenShowcase />
-        </div>
-
-        {/* Quiet 3-column hairline index */}
-        <dl className="grid max-w-[520px] grid-cols-3 gap-6 border-t border-border pt-6">
-          <div>
-            <dt className="text-[12px] text-muted">Indexed skills</dt>
-            <dd className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-foreground">
-              1,600+
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[12px] text-muted">Supported agents</dt>
-            <dd className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-foreground">
-              7
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[12px] text-muted">Source sync</dt>
-            <dd className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] text-foreground">
-              Daily
-            </dd>
-          </div>
-        </dl>
-      </aside>
     </div>
   );
 }
