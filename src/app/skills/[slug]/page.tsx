@@ -321,52 +321,54 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
               </div>
             </div>
 
-            {/* skills.sh-style Installation section (Command | Prompt) */}
-            <SkillInstallation command={installCommand} prompt={installPrompt} />
+            <div className="space-y-8 px-2 sm:px-4 lg:px-6">
+              {/* skills.sh-style Installation section (Command | Prompt) */}
+              <SkillInstallation command={installCommand} prompt={installPrompt} />
 
-            {/* Borderless When to use / When not to use panel (Groq AI bullet points with fallback) */}
-            <WhenToUsePanel whenToUse={whenToUse} whenNotToUse={whenNotToUse} />
+              {/* Borderless When to use / When not to use panel (Groq AI bullet points with fallback) */}
+              <WhenToUsePanel whenToUse={whenToUse} whenNotToUse={whenNotToUse} />
 
-            {/* agenticskills.io-style SKILL.md | README formatted viewer */}
-            {hasEmbeddedDoc ? (
-              <InstallGuide guide={installGuide} skillDoc={skillDoc} />
-            ) : (
-              displayedInstructions && (
-                <section aria-labelledby="instructions-heading">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2
-                      id="instructions-heading"
-                      className="text-[16px] font-semibold text-foreground"
-                    >
-                      {allowsFull ? "SKILL.md" : "SKILL.md excerpt"}
-                    </h2>
-                    <span className="text-[12px] text-muted">
-                      {allowsFull
-                        ? `Attributed to ${authorDisplay}`
-                        : "Short excerpt shown — check original source for full SKILL.md"}
-                    </span>
-                  </div>
-                  <pre className="mt-3 max-w-[74ch] overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground sm:p-6">
-                    {displayedInstructions}
+              {/* agenticskills.io-style SKILL.md | README formatted viewer */}
+              {hasEmbeddedDoc ? (
+                <InstallGuide guide={installGuide} skillDoc={skillDoc} />
+              ) : (
+                displayedInstructions && (
+                  <section aria-labelledby="instructions-heading">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2
+                        id="instructions-heading"
+                        className="text-[16px] font-semibold text-foreground"
+                      >
+                        {allowsFull ? "SKILL.md" : "SKILL.md excerpt"}
+                      </h2>
+                      <span className="text-[12px] text-muted">
+                        {allowsFull
+                          ? `Attributed to ${authorDisplay}`
+                          : "Short excerpt shown — check original source for full SKILL.md"}
+                      </span>
+                    </div>
+                    <pre className="mt-3 max-w-[74ch] overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground sm:p-6">
+                      {displayedInstructions}
+                    </pre>
+                  </section>
+                )
+              )}
+
+              {/* Example output */}
+              {skill.example_output && (
+                <section aria-labelledby="example-heading">
+                  <h2
+                    id="example-heading"
+                    className="text-[16px] font-semibold text-foreground"
+                  >
+                    Example output
+                  </h2>
+                  <pre className="mt-3 max-w-[74ch] overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground/90 sm:p-6">
+                    {skill.example_output}
                   </pre>
                 </section>
-              )
-            )}
-
-            {/* Example output */}
-            {skill.example_output && (
-              <section aria-labelledby="example-heading">
-                <h2
-                  id="example-heading"
-                  className="text-[16px] font-semibold text-foreground"
-                >
-                  Example output
-                </h2>
-                <pre className="mt-3 max-w-[74ch] overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground/90 sm:p-6">
-                  {skill.example_output}
-                </pre>
-              </section>
-            )}
+              )}
+            </div>
           </FadeIn>
 
           {/* Right sidebar (~32%) ordered to match reference in Skills Gallery's style */}

@@ -120,36 +120,38 @@ export function DetailSkeleton() {
             {/* Cover preview frame */}
             <Skeleton className="h-[220px] w-full rounded-[12px] border border-border/50 sm:h-[300px] lg:h-[340px]" />
 
-            {/* Installation bar skeleton */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-7 w-24 rounded-[8px]" />
-                <Skeleton className="h-7 w-20 rounded-[8px]" />
-              </div>
-              <Skeleton className="h-12 w-full rounded-[10px]" />
-            </div>
-
-            {/* Borderless When to use bullet list skeleton */}
-            <div className="space-y-3.5 border-t border-border/70 pt-6">
-              <Skeleton className="h-5 w-44" />
-              <div className="space-y-2.5">
-                <Skeleton className="h-4 w-4/5 max-w-[60ch]" />
-                <Skeleton className="h-4 w-3/4 max-w-[56ch]" />
-                <Skeleton className="h-4 w-5/6 max-w-[64ch]" />
-              </div>
-            </div>
-
-            {/* Borderless SKILL.md / README content skeleton */}
-            <div className="space-y-5 border-t border-border/70 pt-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
-                <Skeleton className="h-8 w-40 rounded-[9px]" />
-                <Skeleton className="h-4 w-48" />
-              </div>
+            <div className="space-y-8 px-2 sm:px-4 lg:px-6">
+              {/* Installation bar skeleton */}
               <div className="space-y-3">
-                <Skeleton className="h-5 w-36" />
-                <Skeleton className="h-4 w-full max-w-[68ch]" />
-                <Skeleton className="h-4 w-11/12 max-w-[64ch]" />
-                <Skeleton className="h-24 w-full max-w-[74ch] rounded-[10px]" />
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-7 w-24 rounded-[8px]" />
+                  <Skeleton className="h-7 w-20 rounded-[8px]" />
+                </div>
+                <Skeleton className="h-12 w-full rounded-[10px]" />
+              </div>
+
+              {/* Borderless When to use bullet list skeleton */}
+              <div className="space-y-3.5 border-t border-border/70 pt-6">
+                <Skeleton className="h-5 w-44" />
+                <div className="space-y-2.5">
+                  <Skeleton className="h-4 w-4/5 max-w-[60ch]" />
+                  <Skeleton className="h-4 w-3/4 max-w-[56ch]" />
+                  <Skeleton className="h-4 w-5/6 max-w-[64ch]" />
+                </div>
+              </div>
+
+              {/* Borderless SKILL.md / README content skeleton */}
+              <div className="space-y-5 border-t border-border/70 pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
+                  <Skeleton className="h-8 w-40 rounded-[9px]" />
+                  <Skeleton className="h-4 w-48" />
+                </div>
+                <div className="space-y-3">
+                  <Skeleton className="h-5 w-36" />
+                  <Skeleton className="h-4 w-full max-w-[68ch]" />
+                  <Skeleton className="h-4 w-11/12 max-w-[64ch]" />
+                  <Skeleton className="h-24 w-full max-w-[74ch] rounded-[10px]" />
+                </div>
               </div>
             </div>
           </div>
