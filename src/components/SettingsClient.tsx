@@ -1,10 +1,9 @@
 "use client";
 
 import {
+  AlertCircle,
   Camera,
   Check,
-  Eye,
-  EyeOff,
   KeyRound,
   Loader2,
   LogOut,
@@ -25,6 +24,8 @@ import { SUPPORTED_AGENTS, type SupportedAgent } from "@/lib/agents";
 import { createClient } from "@/lib/supabase/client";
 import { SettingsSkeleton } from "@/components/Skeletons";
 import { AvatarEditorModal } from "@/components/AvatarEditorModal";
+import { PasswordField } from "@/components/PasswordField";
+import { formatAuthError, validatePassword } from "@/lib/password-validation";
 import {
   TURNSTILE_SITE_KEY,
   TurnstileWidget,
@@ -320,7 +321,10 @@ export function SettingsClient() {
       setPasswordNotice(`Verification code sent to ${user.email}.`);
     } catch (err) {
       setPasswordError(
-        err instanceof Error ? err.message : "Could not send verification code."
+        formatAuthError(
+          err instanceof Error ? err.message : "Could not send verification code.",
+          "otp"
+        )
       );
     } finally {
       setCaptchaToken("");
@@ -338,13 +342,19 @@ export function SettingsClient() {
 
     const token = otpCode.trim();
     if (token.length < 6) {
-      setPasswordError("Enter the 6-digit verification code from your email.");
+      setPasswordError("Enter the verification code sent to your email.");
       return;
     }
-    if (newPassword.length < 8) {
-      setPasswordError("New password must be at least 8 characters.");
+
+    const strength = validatePassword(newPassword);
+    if (!strength.isValid) {
+      setPasswordError(
+        strength.suggestions[0] ||
+          "Password must meet all listed requirements."
+      );
       return;
     }
+
     if (newPassword !== confirmPassword) {
       setPasswordError("Passwords do not match.");
       return;
@@ -362,9 +372,7 @@ export function SettingsClient() {
       });
 
       if (verifyError) {
-        setPasswordError(
-          verifyError.message || "Invalid or expired verification code."
-        );
+        setPasswordError(formatAuthError(verifyError.message, "otp"));
         return;
       }
 
@@ -374,7 +382,7 @@ export function SettingsClient() {
       });
 
       if (updateError) {
-        setPasswordError(updateError.message);
+        setPasswordError(formatAuthError(updateError.message, "password"));
         return;
       }
 
@@ -386,7 +394,10 @@ export function SettingsClient() {
       window.setTimeout(() => setPasswordNotice(null), 4000);
     } catch (err) {
       setPasswordError(
-        err instanceof Error ? err.message : "Could not update password."
+        formatAuthError(
+          err instanceof Error ? err.message : "Could not update password.",
+          "password"
+        )
       );
     } finally {
       setSavingPassword(false);
@@ -896,65 +907,42 @@ export function SettingsClient() {
                     />
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="settings-password"
-                      className="mb-1 block text-[12px] font-medium text-muted"
-                    >
-                      New password
-                    </label>
-                    <div className="relative">
-                      <input
-                        id="settings-password"
-                        type={showPassword ? "text" : "password"}
-                        required
-                        minLength={8}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="At least 8 characters"
-                        autoComplete="new-password"
-                        className="w-full rounded-[10px] border border-border bg-background py-2 pr-10 pl-3 text-[14px] text-foreground placeholder:text-muted/60 focus:border-foreground/30 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
-                        }
-                        className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-muted hover:text-foreground"
-                      >
-                        {showPassword ? (
-                          <Eye size={15} strokeWidth={1.75} aria-hidden="true" />
-                        ) : (
-                          <EyeOff
-                            size={15}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    </div>
-                  </div>
+                  <PasswordField
+                    id="settings-password"
+                    label="New password"
+                    value={newPassword}
+                    onChange={setNewPassword}
+                    placeholder="12–16+ characters"
+                    autoComplete="new-password"
+                    required
+                    disabled={savingPassword}
+                    showRequirements
+                    visible={showPassword}
+                    onToggleVisible={() => setShowPassword((prev) => !prev)}
+                  />
 
-                  <div>
-                    <label
-                      htmlFor="settings-confirm-password"
-                      className="mb-1 block text-[12px] font-medium text-muted"
-                    >
-                      Confirm password
-                    </label>
-                    <input
-                      id="settings-confirm-password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      minLength={8}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter password"
-                      autoComplete="new-password"
-                      className="w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[14px] text-foreground placeholder:text-muted/60 focus:border-foreground/30 focus:outline-none"
-                    />
-                  </div>
+                  <PasswordField
+                    id="settings-confirm-password"
+                    label="Confirm password"
+                    value={confirmPassword}
+                    onChange={setConfirmPassword}
+                    placeholder="Re-enter your new password"
+                    autoComplete="new-password"
+                    required
+                    disabled={savingPassword}
+                    visible={showPassword}
+                    hideToggle
+                    error={
+                      confirmPassword.length > 0 && confirmPassword !== newPassword
+                        ? "Passwords do not match."
+                        : null
+                    }
+                    validMessage={
+                      confirmPassword.length > 0 && confirmPassword === newPassword
+                        ? "Passwords match."
+                        : null
+                    }
+                  />
 
                   <button
                     type="submit"
@@ -978,12 +966,21 @@ export function SettingsClient() {
               )}
 
               {passwordError && (
-                <p role="alert" className="text-[13px] text-red-500">
-                  {passwordError}
-                </p>
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-[10px] border border-red-500/25 bg-red-500/5 px-3 py-2.5 text-[13px] leading-snug text-red-500"
+                >
+                  <AlertCircle
+                    size={15}
+                    strokeWidth={1.85}
+                    className="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{passwordError}</span>
+                </div>
               )}
               {passwordNotice && (
-                <p className="inline-flex items-center gap-1.5 text-[13px] font-medium text-emerald-600">
+                <p className="inline-flex items-center gap-1.5 text-[13px] font-medium text-emerald-600 dark:text-emerald-400">
                   <Check size={14} strokeWidth={2.25} aria-hidden="true" />
                   <span>{passwordNotice}</span>
                 </p>

@@ -1,20 +1,12 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Code2,
-  Eye,
-  EyeOff,
-  Film,
-  Image as ImageIcon,
+  AlertCircle,
+  Check,
+  Copy,
   MailCheck,
-  Megaphone,
-  Palette,
-  PenLine,
-  Search,
-  Sparkles,
   X,
-  Zap,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -24,7 +16,9 @@ import {
   isDisposableEmail,
   isValidEmailFormat,
 } from "@/lib/disposable-emails";
+import { formatAuthError, validatePassword } from "@/lib/password-validation";
 import { AgentIcon } from "@/components/AgentIcon";
+import { PasswordField } from "@/components/PasswordField";
 import {
   TURNSTILE_SITE_KEY,
   TurnstileWidget,
@@ -94,153 +88,185 @@ function GitHubIcon() {
   );
 }
 
-const CATEGORY_META: Record<
-  SkillCategory,
-  { icon: LucideIcon; accent: string }
-> = {
-  Writing: { icon: PenLine, accent: "text-sky-300 bg-sky-400/15" },
-  Coding: { icon: Code2, accent: "text-indigo-300 bg-indigo-400/15" },
-  Design: { icon: Palette, accent: "text-violet-300 bg-violet-400/15" },
-  "Video Editing": { icon: Film, accent: "text-rose-300 bg-rose-400/15" },
-  "Image Editing": { icon: ImageIcon, accent: "text-amber-300 bg-amber-400/15" },
-  Research: { icon: Search, accent: "text-cyan-300 bg-cyan-400/15" },
-  Marketing: { icon: Megaphone, accent: "text-blue-300 bg-blue-400/15" },
-  Productivity: { icon: Zap, accent: "text-emerald-300 bg-emerald-400/15" },
-};
-
-interface ShowcaseItem {
-  title: string;
-  slug: string;
+interface Specimen {
+  id: string;
+  tabLabel: string;
   category: SkillCategory;
-  author: string;
+  name: string;
+  repo: string;
+  license: string;
   summary: string;
+  command: string;
   agents: SupportedAgent[];
 }
 
-const SHOWCASE_COL_A: ShowcaseItem[] = [
+const SPECIMENS: Specimen[] = [
   {
-    title: "Frontend Design",
-    slug: "frontend-design",
+    id: "design",
+    tabLabel: "Design",
     category: "Design",
-    author: "anthropics",
-    summary: "Craft distinctive, non-generic web interfaces with clear type and layout.",
-    agents: ["Claude Code", "Cursor", "Codex"],
+    name: "frontend-design",
+    repo: "anthropics/skills",
+    license: "MIT",
+    summary:
+      "Clear type hierarchy, restrained color, and distinctive layouts that avoid templated defaults.",
+    command: "npx skills add anthropics/skills --skill frontend-design",
+    agents: ["Claude Code", "Cursor", "Codex", "Gemini CLI"],
   },
   {
-    title: "Code Reviewer",
-    slug: "code-reviewer",
+    id: "coding",
+    tabLabel: "Coding",
     category: "Coding",
-    author: "vercel",
-    summary: "Catch bugs, edge cases, and regressions before every pull request.",
-    agents: ["Claude Code", "GitHub Copilot", "Cursor"],
+    name: "fix-layout-shift",
+    repo: "emilkowalski/skills",
+    license: "MIT",
+    summary:
+      "Audits pages on slow connections, isolates elements that jump on load or click, and fixes the root cause.",
+    command: "npx skills add emilkowalski/skills --skill fix-layout-shift",
+    agents: ["Claude Code", "Cursor", "GitHub Copilot", "Codex"],
   },
   {
-    title: "SEO Audit",
-    slug: "seo-audit",
-    category: "Marketing",
-    author: "coreyhaines",
-    summary: "Audit crawlability, meta tags, structure, and keyword gaps fast.",
-    agents: ["Claude Code", "Codex", "Gemini CLI"],
-  },
-  {
-    title: "Deep Research",
-    slug: "deep-research",
-    category: "Research",
-    author: "openai",
-    summary: "Synthesize sources, compare tradeoffs, and cite key findings clearly.",
-    agents: ["Codex", "Claude Code", "Gemini CLI"],
+    id: "video",
+    tabLabel: "Video Editing",
+    category: "Video Editing",
+    name: "analyze-video-editing",
+    repo: "gitethanwoo/video-editing",
+    license: "MIT",
+    summary:
+      "Breaks down cuts, pacing, dialogue, subtitles, and transitions into a structured editorial timeline.",
+    command:
+      "npx skills add gitethanwoo/video-editing --skill analyze-video-editing",
+    agents: ["Claude Code", "Codex", "OpenCode"],
   },
 ];
 
-const SHOWCASE_COL_B: ShowcaseItem[] = [
-  {
-    title: "Taste Copywriting",
-    slug: "taste-copywriting",
-    category: "Writing",
-    author: "leonxlnx",
-    summary: "Write crisp, natural UI and product copy without robotic filler.",
-    agents: ["Claude Code", "Cursor"],
-  },
-  {
-    title: "Fix Layout Shift",
-    slug: "fix-layout-shift",
-    category: "Coding",
-    author: "emilkowalski",
-    summary: "Track down CLS jumps across load and interactions and fix root causes.",
-    agents: ["Claude Code", "Cursor", "Codex"],
-  },
-  {
-    title: "Release Workflows",
-    slug: "release-workflows",
-    category: "Productivity",
-    author: "github",
-    summary: "Automate changelogs, checks, and clean tagged releases effortlessly.",
-    agents: ["GitHub Copilot", "Claude Code"],
-  },
-  {
-    title: "Design Systems",
-    slug: "design-systems",
-    category: "Design",
-    author: "pbakaus",
-    summary: "Standardize tokens, spacing, contrast, and reusable component specs.",
-    agents: ["Claude Code", "Cursor", "Gemini CLI"],
-  },
-];
+function SpecimenShowcase() {
+  const [activeId, setActiveId] = useState<string>(SPECIMENS[0].id);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-function ShowcaseColumn({
-  items,
-  slow = false,
-}: {
-  items: ShowcaseItem[];
-  slow?: boolean;
-}) {
-  const doubled = [...items, ...items];
+  const active = SPECIMENS.find((s) => s.id === activeId) ?? SPECIMENS[0];
+
+  async function handleCopyCommand(specimen: Specimen) {
+    try {
+      await navigator.clipboard.writeText(specimen.command);
+      setCopiedId(specimen.id);
+      window.setTimeout(() => setCopiedId(null), 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
+  }
+
   return (
-    <div
-      className={`flex flex-col gap-3.5 ${slow ? "auth-marquee-track-slow" : "auth-marquee-track"}`}
-    >
-      {doubled.map((item, idx) => {
-        const meta = CATEGORY_META[item.category];
-        const Icon = meta.icon;
-        return (
-          <div
-            key={`${item.slug}-${idx}`}
-            className="rounded-[14px] border border-white/[0.08] bg-white/[0.045] p-4 backdrop-blur-md transition-colors hover:border-white/[0.16] hover:bg-white/[0.07]"
+    <div className="space-y-4">
+      <div className="overflow-hidden rounded-[16px] border border-border bg-background shadow-[0_24px_56px_-28px_rgba(15,23,42,0.22)]">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={active.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.32 }}
+            className="p-6"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${meta.accent}`}
-              >
-                <Icon size={12} strokeWidth={1.75} aria-hidden="true" />
-                <span>{item.category}</span>
+            {/* Header row */}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[12px] font-medium text-primary">
+                {active.category}
               </span>
-              <span className="truncate text-[11px] text-white/45">
-                @{item.author}
+              <span className="text-[12px] tabular-nums text-muted">
+                {active.license} · Verified source
               </span>
             </div>
 
-            <p className="mt-3 text-[15px] font-semibold tracking-tight text-white">
-              {item.title}
-            </p>
-            <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-white/60">
-              {item.summary}
+            {/* Skill title & repo */}
+            <h3 className="mt-3 text-[21px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
+              {active.name}
+            </h3>
+            <p className="mt-0.5 font-mono text-[12px] text-muted">
+              {active.repo}
             </p>
 
-            <div className="mt-3.5 flex items-center justify-between border-t border-white/[0.07] pt-2.5">
-              <span className="text-[11px] font-medium text-white/45">
-                SKILL.md
-              </span>
-              <div className="flex items-center gap-1.5 text-white/75">
-                {item.agents.map((agent) => (
-                  <span key={agent} className="inline-flex">
+            {/* Concise description */}
+            <p className="mt-3.5 max-w-[46ch] text-[14px] leading-relaxed text-foreground/80">
+              {active.summary}
+            </p>
+
+            {/* GitHub-style install command bar */}
+            <div className="mt-5 flex items-center justify-between gap-3 rounded-[8px] bg-surface px-3.5 py-2.5">
+              <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[12px] whitespace-nowrap text-foreground">
+                {active.command}
+              </code>
+              <button
+                type="button"
+                onClick={() => void handleCopyCommand(active)}
+                aria-label="Copy install command"
+                className="pressable inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+              >
+                {copiedId === active.id ? (
+                  <Check
+                    size={13.5}
+                    strokeWidth={2.25}
+                    className="text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Copy size={13.5} strokeWidth={1.75} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            {/* Real agent logos strip */}
+            <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
+              <span className="text-[12px] text-muted">Compatible with</span>
+              <div className="flex items-center gap-2 text-foreground/80">
+                {active.agents.map((agent) => (
+                  <span
+                    key={agent}
+                    title={agent}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border/70 bg-surface/60"
+                  >
                     <AgentIcon agent={agent} size={13} />
                   </span>
                 ))}
               </div>
             </div>
-          </div>
-        );
-      })}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Quiet category tabs underneath to inspect real specimens */}
+      <div
+        role="tablist"
+        aria-label="Preview skill categories"
+        className="flex items-center gap-5 px-1"
+      >
+        {SPECIMENS.map((item) => {
+          const isActive = item.id === active.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveId(item.id)}
+              className={`relative pb-1.5 text-[13px] font-medium transition-colors ${
+                isActive
+                  ? "text-foreground"
+                  : "text-muted hover:text-foreground/80"
+              }`}
+            >
+              <span>{item.tabLabel}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="auth-specimen-indicator"
+                  transition={{ type: "spring", bounce: 0, duration: 0.32 }}
+                  className="absolute right-0 bottom-0 left-0 h-[1.5px] rounded-full bg-primary"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -257,7 +283,6 @@ export function AuthPageClient() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [optOutUpdates, setOptOutUpdates] = useState(false);
   const [loadingProvider, setLoadingProvider] = useState<
     "google" | "github" | "email" | null
@@ -290,12 +315,15 @@ export function AuthPageClient() {
       });
 
       if (oauthError) {
-        setError(oauthError.message);
+        setError(formatAuthError(oauthError.message, "signin"));
         setLoadingProvider(null);
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not start sign-in."
+        formatAuthError(
+          err instanceof Error ? err.message : "Could not start sign-in.",
+          "signin"
+        )
       );
       setLoadingProvider(null);
     }
@@ -304,27 +332,35 @@ export function AuthPageClient() {
   async function handleEmailSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setConfirmationSent(false);
 
     if (!isValidEmailFormat(emailTrimmed)) {
-      setError("Please enter a valid email address.");
+      setError("Please enter a valid email address (for example, name@domain.com).");
       return;
     }
 
     if (mode === "signup" && isDisposableEmail(emailTrimmed)) {
       setError(
-        "Temporary or disposable email addresses aren't allowed. Please use a permanent email."
+        "Temporary or disposable email addresses are not allowed. Please use a permanent email."
       );
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    if (mode === "signup") {
+      const strength = validatePassword(password);
+      if (!strength.isValid) {
+        setError(
+          strength.suggestions[0] ||
+            "Password must meet all listed requirements."
+        );
+        return;
+      }
+    } else if (!password) {
+      setError("Please enter your password.");
       return;
     }
 
     if (TURNSTILE_SITE_KEY && !captchaToken) {
-      setError("Please complete the security check first.");
+      setError("Please complete the Cloudflare security check first.");
       return;
     }
 
@@ -375,7 +411,7 @@ export function AuthPageClient() {
         setCaptchaResetKey((k) => k + 1);
 
         if (signUpError) {
-          setError(signUpError.message);
+          setError(formatAuthError(signUpError.message, "signup"));
           setLoadingProvider(null);
           return;
         }
@@ -403,7 +439,7 @@ export function AuthPageClient() {
       setCaptchaResetKey((k) => k + 1);
 
       if (signInError) {
-        setError(signInError.message);
+        setError(formatAuthError(signInError.message, "signin"));
         setLoadingProvider(null);
         return;
       }
@@ -414,80 +450,71 @@ export function AuthPageClient() {
       setCaptchaToken("");
       setCaptchaResetKey((k) => k + 1);
       setError(
-        err instanceof Error ? err.message : "Authentication failed."
+        formatAuthError(
+          err instanceof Error ? err.message : "Authentication failed.",
+          mode
+        )
       );
       setLoadingProvider(null);
     }
   }
 
   return (
-    <div className="relative grid min-h-screen grid-cols-1 bg-background lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
+    <div className="relative grid min-h-screen grid-cols-1 bg-background lg:grid-cols-2">
       {/* Top-right close button to return to homepage */}
       <Link
         href="/"
         aria-label="Close and return to homepage"
-        className="pressable fixed top-5 right-5 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface/90 text-foreground backdrop-blur-md hover:bg-surface-hover lg:border-white/15 lg:bg-white/10 lg:text-white lg:hover:bg-white/20"
+        className="pressable fixed top-5 right-5 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/90 text-foreground backdrop-blur-md transition-colors hover:bg-surface"
       >
         <X size={18} strokeWidth={1.75} aria-hidden="true" />
       </Link>
 
-      {/* Left panel: OAuth + Email Sign up / Sign in */}
-      <div className="flex flex-col justify-between px-6 py-7 sm:px-12 lg:h-screen lg:overflow-y-auto lg:px-14 lg:py-8">
-        <div>
-          <Link
-            href="/"
-            className="pressable inline-flex items-center gap-2.5 text-[15px] font-medium tracking-tight text-foreground"
-          >
-            <LogoMark />
-            <span>Skills Gallery</span>
-          </Link>
-        </div>
+      {/* Left panel: Clean auth form */}
+      <div className="flex min-h-screen flex-col justify-between px-6 py-8 sm:px-10 lg:px-14 xl:px-20">
+        <Link
+          href="/"
+          className="inline-flex w-fit items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground"
+        >
+          <LogoMark />
+          <span>Skills Gallery</span>
+        </Link>
 
-        <div className="mx-auto my-6 w-full max-w-[400px]">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-[28px] font-semibold tracking-tight text-foreground">
-              {mode === "signup" ? "Create an account" : "Welcome back"}
-            </h1>
-          </div>
+        <div className="mx-auto my-10 w-full max-w-[400px]">
+          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-foreground">
+            {mode === "signup" ? "Create your account" : "Welcome back"}
+          </h1>
           <p className="mt-1.5 text-[14.5px] text-muted">
             {mode === "signup"
-              ? "Save, like, and submit reusable AI skills."
-              : "Sign in to access your saved library and settings."}
+              ? "Save, like, and submit AI skills across your favorite agents."
+              : "Sign in to access your saved skills and account settings."}
           </p>
 
-          {/* Compact mode switcher */}
-          <div
-            role="tablist"
-            aria-label="Authentication mode"
-            className="mt-6 grid grid-cols-2 rounded-[10px] border border-border bg-surface p-1"
-          >
+          {/* Mode toggle */}
+          <div className="mt-5 grid grid-cols-2 rounded-[10px] border border-border bg-surface/60 p-1">
             <button
               type="button"
-              role="tab"
-              aria-selected={mode === "signup"}
               onClick={() => {
                 setMode("signup");
                 setError(null);
                 setConfirmationSent(false);
               }}
-              className={`pressable rounded-[7px] py-1.5 text-[13.5px] font-medium ${
+              className={`rounded-[7px] py-1.5 text-[13px] font-medium transition-colors ${
                 mode === "signup"
                   ? "bg-background text-foreground shadow-xs"
                   : "text-muted hover:text-foreground"
               }`}
             >
-              Create account
+              Sign up
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={mode === "signin"}
               onClick={() => {
                 setMode("signin");
                 setError(null);
                 setConfirmationSent(false);
               }}
-              className={`pressable rounded-[7px] py-1.5 text-[13.5px] font-medium ${
+              className={`rounded-[7px] py-1.5 text-[13px] font-medium transition-colors ${
                 mode === "signin"
                   ? "bg-background text-foreground shadow-xs"
                   : "text-muted hover:text-foreground"
@@ -547,7 +574,10 @@ export function AuthPageClient() {
               </p>
             </div>
           ) : (
-            <form onSubmit={(e) => void handleEmailSubmit(e)} className="space-y-4">
+            <form
+              onSubmit={(e) => void handleEmailSubmit(e)}
+              className="space-y-4"
+            >
               {mode === "signup" && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
@@ -564,7 +594,7 @@ export function AuthPageClient() {
                       onChange={(e) => setFirstName(e.target.value)}
                       autoComplete="given-name"
                       placeholder="Luke"
-                      className="w-full rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground placeholder:text-muted/60 focus:border-primary focus:outline-2 focus:outline-offset-0 focus:outline-primary/25"
+                      className="w-full rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -581,7 +611,7 @@ export function AuthPageClient() {
                       onChange={(e) => setLastName(e.target.value)}
                       autoComplete="family-name"
                       placeholder="Dalton"
-                      className="w-full rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground placeholder:text-muted/60 focus:border-primary focus:outline-2 focus:outline-offset-0 focus:outline-primary/25"
+                      className="w-full rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -602,56 +632,45 @@ export function AuthPageClient() {
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
                   placeholder="you@company.com"
-                  aria-invalid={showTempWarning}
-                  className={`w-full rounded-[10px] border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground placeholder:text-muted/60 focus:outline-2 focus:outline-offset-0 ${
+                  className={`w-full rounded-[10px] border bg-background px-3.5 py-2.5 text-[14.5px] text-foreground transition-colors placeholder:text-muted/60 focus:ring-2 focus:outline-none ${
                     showTempWarning
-                      ? "border-red-500 focus:border-red-500 focus:outline-red-500/20"
-                      : "border-border focus:border-primary focus:outline-primary/25"
+                      ? "border-red-500/70 focus:border-red-500 focus:ring-red-500/15"
+                      : "border-border focus:border-primary focus:ring-primary/15"
                   }`}
                 />
                 {showTempWarning && (
-                  <p className="mt-1.5 text-[12.5px] text-red-500">
-                    Temporary email domains aren&apos;t allowed. Use a permanent
-                    address.
+                  <p className="mt-1.5 flex items-start gap-1.5 text-[12px] text-red-500">
+                    <AlertCircle
+                      size={13.5}
+                      strokeWidth={1.85}
+                      className="mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Temporary/disposable emails are blocked. Please use a
+                      permanent email address.
+                    </span>
                   </p>
                 )}
               </div>
 
-              <div>
-                <label
-                  htmlFor="auth-password"
-                  className="mb-1.5 block text-[12.5px] font-medium text-muted"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="auth-password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete={
-                      mode === "signup" ? "new-password" : "current-password"
-                    }
-                    placeholder="At least 8 characters"
-                    className="w-full rounded-[10px] border border-border bg-background py-2.5 pr-10 pl-3.5 text-[14.5px] text-foreground placeholder:text-muted/60 focus:border-primary focus:outline-2 focus:outline-offset-0 focus:outline-primary/25"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-muted hover:text-foreground"
-                  >
-                    {showPassword ? (
-                      <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
-                    ) : (
-                      <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
+              <PasswordField
+                id="auth-password"
+                label="Password"
+                value={password}
+                onChange={setPassword}
+                placeholder={
+                  mode === "signup"
+                    ? "12–16+ characters"
+                    : "Enter your password"
+                }
+                autoComplete={
+                  mode === "signup" ? "new-password" : "current-password"
+                }
+                required
+                disabled={loadingProvider !== null}
+                showRequirements={mode === "signup"}
+              />
 
               {mode === "signup" && (
                 <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-muted">
@@ -676,12 +695,18 @@ export function AuthPageClient() {
               />
 
               {error && (
-                <p
+                <div
                   role="alert"
-                  className="rounded-[8px] border border-red-500/25 bg-red-500/5 px-3 py-2 text-[13px] text-red-500"
+                  className="flex items-start gap-2 rounded-[10px] border border-red-500/25 bg-red-500/5 px-3.5 py-2.5 text-[13px] leading-snug text-red-500"
                 >
-                  {error}
-                </p>
+                  <AlertCircle
+                    size={15}
+                    strokeWidth={1.85}
+                    className="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{error}</span>
+                </div>
               )}
 
               <button
@@ -728,45 +753,48 @@ export function AuthPageClient() {
         </p>
       </div>
 
-      {/* Right panel: Sleek dark glass showcase + smooth vertical marquee */}
-      <div className="relative hidden overflow-hidden border-l border-white/[0.06] bg-[#080c1c] lg:flex lg:h-screen lg:flex-col">
-        {/* Soft electric-blue ambient glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse 75% 55% at 50% 60%, rgba(59, 70, 242, 0.28) 0%, rgba(15, 23, 72, 0.16) 50%, transparent 80%)",
-          }}
-        />
-
-        <div className="relative z-10 shrink-0 px-12 pt-11 pr-16 pb-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-[12px] font-medium text-white/85 backdrop-blur-xs">
-            <Sparkles size={13} strokeWidth={1.75} aria-hidden="true" />
-            <span>1,600+ curated AI skills</span>
-          </div>
-          <h2 className="mt-4 max-w-[440px] text-[27px] leading-snug font-semibold tracking-tight text-white">
-            Discover, test, and reuse proven AI skills.
+      {/* Right panel: Editorial neutral gallery canvas + single interactive specimen */}
+      <aside className="relative hidden flex-col justify-between border-l border-border bg-surface/65 px-12 py-12 lg:sticky lg:top-0 lg:flex lg:h-screen xl:px-16">
+        <div className="max-w-[460px] pr-10">
+          <h2 className="text-[clamp(1.75rem,2.5vw,2.25rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-foreground">
+            Find the skill.
+            <br />
+            Skip the guesswork.
           </h2>
-          <p className="mt-2 max-w-[430px] text-[14.5px] leading-relaxed text-white/60">
-            Browse curated SKILL.md workflows and prompts built for Claude Code,
-            Codex, Cursor, Gemini CLI, and more.
+          <p className="mt-3 max-w-[42ch] text-[15px] leading-relaxed text-muted">
+            Curated <code className="font-mono text-[13px] text-foreground/85">SKILL.md</code>{" "}
+            workflows with verified compatibility, clean README previews, and
+            direct links to every source repository.
           </p>
         </div>
 
-        {/* Auto-scrolling vertical cards with fade-in bottom / fade-out top */}
-        <div
-          aria-hidden="true"
-          className="auth-marquee-mask relative z-10 mx-10 mt-3 min-h-0 flex-1 overflow-hidden"
-        >
-          <div className="grid grid-cols-2 gap-3.5 pt-4">
-            <ShowcaseColumn items={SHOWCASE_COL_A} />
-            <div className="pt-10">
-              <ShowcaseColumn items={SHOWCASE_COL_B} slow />
-            </div>
-          </div>
+        {/* Single calm interactive skill specimen */}
+        <div className="my-8 max-w-[520px]">
+          <SpecimenShowcase />
         </div>
-      </div>
+
+        {/* Quiet 3-column hairline index */}
+        <dl className="grid max-w-[520px] grid-cols-3 gap-6 border-t border-border pt-6">
+          <div>
+            <dt className="text-[12px] text-muted">Indexed skills</dt>
+            <dd className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-foreground">
+              1,600+
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[12px] text-muted">Supported agents</dt>
+            <dd className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-foreground">
+              7
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[12px] text-muted">Source sync</dt>
+            <dd className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] text-foreground">
+              Daily
+            </dd>
+          </div>
+        </dl>
+      </aside>
     </div>
   );
 }
