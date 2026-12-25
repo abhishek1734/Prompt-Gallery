@@ -8,10 +8,16 @@ import {
   ChevronRight,
   Copy,
   Info,
+  Languages,
   Lightbulb,
+  Loader2,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { GitHubInstallGuide, SkillMarkdownDoc } from "@/lib/github-guide";
+import {
+  hasNonEnglishSections,
+  type TranslatableSection,
+} from "@/lib/translate";
 
 interface InstallGuideProps {
   guide?: GitHubInstallGuide | null;
@@ -913,11 +919,106 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
   const [activeTab, setActiveTab] = useState<"skill" | "readme">(
     hasSkill ? "skill" : "readme"
   );
+  // Default to AI Translated English whenever foreign-language content is detected
+  const [languageView, setLanguageView] = useState<"translated" | "original">(
+    "translated"
+  );
+  const [translatedByTab, setTranslatedByTab] = useState<
+    Partial<Record<"skill" | "readme", TranslatableSection[]>>
+  >({});
+  const [translatingTab, setTranslatingTab] = useState<
+    "skill" | "readme" | null
+  >(null);
+  const [translateErrorByTab, setTranslateErrorByTab] = useState<
+    Partial<Record<"skill" | "readme", string>>
+  >({});
+
+  const showingSkill = hasSkill && (activeTab === "skill" || !hasReadme);
+  const currentTabKey: "skill" | "readme" = showingSkill ? "skill" : "readme";
+  const originalSections = useMemo(
+    () =>
+      showingSkill ? (skillDoc?.sections ?? []) : (guide?.sections ?? []),
+    [showingSkill, skillDoc, guide]
+  );
+
+  const isForeignLanguage = useMemo(
+    () => hasNonEnglishSections(originalSections),
+    [originalSections]
+  );
+
+  const translatedSections = translatedByTab[currentTabKey];
+  const translateError = translateErrorByTab[currentTabKey];
+  const isTranslating = translatingTab === currentTabKey;
+
+  useEffect(() => {
+    if (!isForeignLanguage) return;
+    if (languageView !== "translated") return;
+    if (translatedSections || translateError) return;
+    if (originalSections.length === 0) return;
+
+    const controller = new AbortController();
+    const tabKey = currentTabKey;
+
+    async function runTranslate() {
+      setTranslatingTab(tabKey);
+      try {
+        const res = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sections: originalSections }),
+          signal: controller.signal,
+        });
+        const data = (await res.json().catch(() => null)) as {
+          sections?: TranslatableSection[];
+          error?: string;
+        } | null;
+
+        if (!res.ok || !data?.sections || data.sections.length === 0) {
+          setTranslateErrorByTab((prev) => ({
+            ...prev,
+            [tabKey]:
+              data?.error ||
+              "Could not translate right now. Showing original text.",
+          }));
+          return;
+        }
+
+        setTranslatedByTab((prev) => ({
+          ...prev,
+          [tabKey]: data.sections,
+        }));
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          setTranslateErrorByTab((prev) => ({
+            ...prev,
+            [tabKey]: "Translation failed. Showing original text.",
+          }));
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setTranslatingTab((prev) => (prev === tabKey ? null : prev));
+        }
+      }
+    }
+
+    void runTranslate();
+    return () => controller.abort();
+  }, [
+    isForeignLanguage,
+    languageView,
+    currentTabKey,
+    originalSections,
+    translatedSections,
+    translateError,
+  ]);
 
   if (!hasSkill && !hasReadme) return null;
 
-  const showingSkill = hasSkill && (activeTab === "skill" || !hasReadme);
-  const sections = showingSkill ? skillDoc!.sections : guide!.sections;
+  const showingTranslated =
+    isForeignLanguage &&
+    languageView === "translated" &&
+    Boolean(translatedSections && translatedSections.length > 0);
+  const sections = showingTranslated ? translatedSections! : originalSections;
   const sourceUrl = showingSkill ? skillDoc!.fileUrl : guide!.readmeUrl;
   const repoLabel = showingSkill ? skillDoc!.repo : guide!.repo;
   const docTitle = showingSkill ? "SKILL.md" : "README";
@@ -988,6 +1089,60 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
                 AI summary of README
               </span>
             )}
+
+            {/* AI Translated | Original toggle shown only for non-English skills */}
+            {isForeignLanguage && (
+              <div
+                role="tablist"
+                aria-label="Language view"
+                className="inline-flex items-center gap-0.5 rounded-[9px] border border-border bg-background p-0.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={languageView === "translated"}
+                  onClick={() => setLanguageView("translated")}
+                  className={`pressable inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                    languageView === "translated"
+                      ? "bg-surface text-foreground shadow-xs"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {isTranslating && languageView === "translated" ? (
+                    <Loader2
+                      size={12}
+                      className="animate-spin text-primary"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Languages
+                      size={12}
+                      strokeWidth={1.85}
+                      className={
+                        languageView === "translated"
+                          ? "text-primary"
+                          : "text-muted"
+                      }
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>AI Translated</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={languageView === "original"}
+                  onClick={() => setLanguageView("original")}
+                  className={`pressable rounded-[7px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                    languageView === "original"
+                      ? "bg-surface text-foreground shadow-xs"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  Original
+                </button>
+              </div>
+            )}
           </div>
 
           <a
@@ -1003,6 +1158,24 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
           </a>
         </div>
 
+        {/* Translation status notice */}
+        {isForeignLanguage && languageView === "translated" && isTranslating && (
+          <p className="inline-flex items-center gap-2 text-[12.5px] text-muted">
+            <Loader2
+              size={13}
+              className="animate-spin text-primary"
+              aria-hidden="true"
+            />
+            <span>Translating {docTitle} to English…</span>
+          </p>
+        )}
+        {isForeignLanguage &&
+          languageView === "translated" &&
+          !isTranslating &&
+          translateError && (
+            <p className="text-[12.5px] text-muted">{translateError}</p>
+          )}
+
         {/* Quick-jump section pills for easy scanning */}
         {showToc && (
           <nav
@@ -1011,7 +1184,7 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
           >
             {sections.map((section, idx) => (
               <a
-                key={`${activeTab}-${section.heading}`}
+                key={`${activeTab}-${languageView}-${section.heading}-${idx}`}
                 href={`#${slugifyHeading(section.heading, idx)}`}
                 className="pressable rounded-full border border-border bg-background px-2.5 py-1 text-[12px] font-medium text-muted transition-colors hover:border-foreground/25 hover:text-foreground"
               >
@@ -1025,7 +1198,7 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
       <div className="divide-y divide-border/60">
         {sections.map((section, idx) => (
           <section
-            key={`${activeTab}-${section.heading}`}
+            key={`${activeTab}-${languageView}-${section.heading}-${idx}`}
             id={slugifyHeading(section.heading, idx)}
             className={`scroll-mt-20 space-y-3 ${
               idx === 0
