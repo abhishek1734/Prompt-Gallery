@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   title: "Skills Gallery",
   description:
     "A curated gallery of reusable AI skills and prompts you can browse, filter, and copy.",
+  verification: {
+    google: "VAPqtku60NN5IWeeCkr5fHzMUAneBIm1jqTQG4ilAzg",
+  },
 };
 
 // Applies saved theme before first paint to prevent light/dark flash
