@@ -3,7 +3,7 @@
 import { AlertCircle, MailCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   isDisposableEmail,
@@ -12,11 +12,22 @@ import {
 import { formatAuthError, validatePassword } from "@/lib/password-validation";
 import { AgentIcon } from "@/components/AgentIcon";
 import { PasswordField } from "@/components/PasswordField";
+import { DriftWall, type DriftWallItem } from "@/components/DriftWall";
+import { SkillCoverArt } from "@/components/SkillCoverArt";
 import {
   TURNSTILE_SITE_KEY,
   TurnstileWidget,
 } from "@/components/TurnstileWidget";
 import type { SupportedAgent } from "@/lib/agents";
+import type { SkillCategory } from "@/types/database";
+
+export interface ShowcaseSkill {
+  id: string;
+  title: string;
+  slug: string;
+  category: SkillCategory;
+  authorName?: string;
+}
 
 type AuthMode = "signup" | "signin";
 
@@ -87,7 +98,48 @@ const FEATURED_AGENTS: SupportedAgent[] = [
   "Gemini CLI",
 ];
 
-export function AuthPageClient() {
+const FALLBACK_SHOWCASE_SKILLS: ShowcaseSkill[] = [
+  { id: "fb-1", title: "Impeccable", slug: "impeccable", category: "Design" },
+  { id: "fb-2", title: "Next Dev Loop", slug: "next-dev-loop", category: "Coding" },
+  { id: "fb-3", title: "Hyperframes", slug: "hyperframes", category: "Video Editing" },
+  { id: "fb-4", title: "Thumbnail Design", slug: "youtube-thumbnail-design", category: "Image Editing" },
+  { id: "fb-5", title: "Anysearch", slug: "anysearch", category: "Research" },
+  { id: "fb-6", title: "Eas Workflows", slug: "eas-workflows", category: "Coding" },
+  { id: "fb-7", title: "Copywriting", slug: "copywriting", category: "Writing" },
+  { id: "fb-8", title: "Design System", slug: "design-system", category: "Design" },
+  { id: "fb-9", title: "Launch Video", slug: "launch-video", category: "Marketing" },
+  { id: "fb-10", title: "Code Review", slug: "code-review", category: "Coding" },
+  { id: "fb-11", title: "Hypit", slug: "hypit", category: "Productivity" },
+  { id: "fb-12", title: "Banner Design", slug: "banner-design", category: "Design" },
+  { id: "fb-13", title: "Remotion Cuts", slug: "remotion-cuts", category: "Video Editing" },
+  { id: "fb-14", title: "Frontend Polish", slug: "frontend-polish", category: "Design" },
+  { id: "fb-15", title: "Deep Research", slug: "deep-research", category: "Research" },
+];
+
+export function AuthPageClient({
+  showcaseSkills,
+}: {
+  showcaseSkills?: ShowcaseSkill[];
+} = {}) {
+  const driftItems = useMemo<DriftWallItem[]>(() => {
+    const source =
+      showcaseSkills && showcaseSkills.length >= 6
+        ? showcaseSkills
+        : FALLBACK_SHOWCASE_SKILLS;
+    return source.map((skill) => ({
+      id: skill.id,
+      title: skill.title,
+      content: (
+        <SkillCoverArt
+          title={skill.title}
+          slug={skill.slug}
+          category={skill.category}
+          authorName={skill.authorName}
+          size="card"
+        />
+      ),
+    }));
+  }, [showcaseSkills]);
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode: AuthMode =
@@ -288,23 +340,42 @@ export function AuthPageClient() {
         <X size={18} strokeWidth={1.75} aria-hidden="true" />
       </Link>
 
-      {/* LEFT PANEL: Framed frosted electric-blue glass panel */}
+      {/* LEFT PANEL: Framed DriftWall showcase with our theme-reactive skill cards */}
       <aside className="hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[22px] border border-border/60 bg-[#f4f6ff] p-9 dark:bg-[#0d1222]">
-          {/* Soft translucent blue glass spheres & sweeping arcs */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* Large sweeping upper frosted arc */}
-            <div className="absolute -top-[18%] -left-[20%] h-[78%] w-[108%] rounded-full border border-white/70 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.92)_0%,rgba(219,227,255,0.52)_58%,rgba(199,210,254,0.28)_100%)] shadow-[inset_0_-18px_40px_rgba(59,70,242,0.06)] dark:border-white/10 dark:bg-[radial-gradient(circle_at_30%_25%,rgba(99,112,255,0.18)_0%,rgba(30,41,89,0.28)_60%,rgba(13,18,34,0.1)_100%)]" />
-
-            {/* Mid-right electric-blue luminous orb */}
-            <div className="absolute top-[28%] right-[8%] h-[180px] w-[180px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#8fa2ff_0%,#3b46f2_58%,#2732d6_100%)] opacity-85 shadow-[0_24px_60px_-10px_rgba(59,70,242,0.45)] blur-[1px] dark:opacity-75" />
-
-            {/* Lower-right large frosted glass overlay sphere */}
-            <div className="absolute -right-[22%] -bottom-[14%] h-[68%] w-[78%] rounded-full border border-white/75 bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.72)_0%,rgba(222,230,255,0.45)_52%,rgba(191,203,255,0.34)_100%)] backdrop-blur-[18px] dark:border-white/10 dark:bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.08)_0%,rgba(59,70,242,0.14)_60%,rgba(13,18,34,0.28)_100%)]" />
-
-            {/* Small left-edge electric-blue accent orb */}
-            <div className="absolute bottom-[36%] -left-[6%] h-[96px] w-[96px] rounded-full bg-[radial-gradient(circle_at_40%_30%,#96a8ff_0%,#3b46f2_70%)] opacity-80 blur-[0.5px] dark:opacity-65" />
+        <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[22px] border border-border/60 bg-surface p-9">
+          {/* Interactive 3D DriftWall of real theme-reactive SkillCoverArt cards */}
+          <div className="absolute inset-0">
+            <DriftWall
+              items={driftItems}
+              columns={4}
+              tileWidth={210}
+              tileHeight={132}
+              gap={16}
+              radius={14}
+              tilt={14}
+              turn={-12}
+              perspective={1200}
+              depth={90}
+              speed={32}
+              direction="up"
+              variance={0.42}
+              parallax={0.55}
+              lift={56}
+              fade={0.55}
+              dim={0.82}
+              overlayColor="var(--background)"
+            />
           </div>
+
+          {/* Subtle top & bottom theme-aware fade scrims so copy stays crisp */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-surface via-surface/75 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-surface via-surface/90 to-transparent"
+          />
 
           {/* Top-left brand mark */}
           <Link
@@ -321,20 +392,20 @@ export function AuthPageClient() {
               <h2 className="text-[24px] leading-[1.2] font-semibold tracking-[-0.025em] text-foreground">
                 Find proven AI skills, all in one place
               </h2>
-              <ul className="mt-2.5 space-y-1 text-[13.5px] leading-relaxed text-foreground/65">
+              <ul className="mt-2.5 space-y-1 text-[13.5px] leading-relaxed text-foreground/70">
                 <li>Every skill links straight to its original GitHub source.</li>
                 <li>Clear compatibility badges for 7 major AI agents.</li>
                 <li>Fresh daily sync with clean, readable README previews.</li>
               </ul>
             </div>
 
-            <div className="flex items-center gap-3.5 rounded-[14px] border border-white/70 bg-white/55 px-4 py-3 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]">
+            <div className="flex items-center gap-3.5 rounded-[14px] border border-border/80 bg-background/75 px-4 py-3 backdrop-blur-md">
               <div className="flex shrink-0 items-center -space-x-2">
                 {FEATURED_AGENTS.map((agent) => (
                   <span
                     key={agent}
                     title={agent}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#f4f6ff] bg-background text-foreground shadow-xs dark:border-[#0d1222]"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-background text-foreground shadow-xs"
                   >
                     <AgentIcon agent={agent} size={15} />
                   </span>
@@ -344,7 +415,7 @@ export function AuthPageClient() {
                 <p className="text-[13.5px] font-semibold text-foreground tabular-nums">
                   1,600+ curated skills
                 </p>
-                <p className="truncate text-[12px] text-foreground/60">
+                <p className="truncate text-[12px] text-foreground/65">
                   Built for Claude Code, Codex, Cursor, and more.
                 </p>
               </div>
