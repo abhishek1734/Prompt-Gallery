@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { SKILL_CATEGORIES, type Skill, type SkillCategory } from "@/types/database";
+import {
+  SKILL_CATEGORIES,
+  type PublicProfile,
+  type Skill,
+  type SkillCategory,
+} from "@/types/database";
 import { CATEGORY_SUBCATEGORIES } from "@/lib/subcategories";
 
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
@@ -259,18 +264,25 @@ function scoreSkill(
   intent: SmartIntent
 ): number {
   const title = skill.title.toLowerCase();
+  const slug = (skill.slug ?? "").toLowerCase();
+  const author = (skill.author_name ?? "").toLowerCase();
+  const repo = (skill.source_repo ?? "").toLowerCase();
   const desc = `${skill.summary ?? ""} ${skill.description ?? ""}`.toLowerCase();
-  const tags = skill.tags.map((t) => t.toLowerCase());
+  const tags = (skill.tags ?? []).map((t) => t.toLowerCase());
   const qLower = rawQuery.toLowerCase().trim();
 
   let score = 0;
 
   if (qLower && title.includes(qLower)) score += 30;
+  if (qLower && slug.includes(qLower)) score += 24;
+  if (qLower && (author.includes(qLower) || repo.includes(qLower))) score += 16;
   if (qLower && desc.includes(qLower)) score += 12;
 
   for (const kw of intent.keywords) {
     if (title.includes(kw)) score += 10;
+    if (slug.includes(kw)) score += 8;
     if (tags.some((t) => t.includes(kw))) score += 8;
+    if (author.includes(kw) || repo.includes(kw)) score += 6;
     if (desc.includes(kw)) score += 4;
   }
 
@@ -360,7 +372,11 @@ export async function POST(request: NextRequest) {
   const orParts: string[] = [];
   for (const tok of safeTokens) {
     orParts.push(`title.ilike.%${tok}%`);
+    orParts.push(`slug.ilike.%${tok}%`);
+    orParts.push(`summary.ilike.%${tok}%`);
     orParts.push(`description.ilike.%${tok}%`);
+    orParts.push(`author_name.ilike.%${tok}%`);
+    orParts.push(`source_repo.ilike.%${tok}%`);
   }
   if (orParts.length === 0 && intent.categories.length > 0) {
     for (const cat of intent.categories) {
@@ -372,31 +388,57 @@ export async function POST(request: NextRequest) {
   if (orParts.length > 0) {
     const { data, error } = await supabase
       .from("skills")
-      .select("id, title, slug, description, summary, category, tags, installs, stars, like_count, source_repo, author_name")
+      .select("*")
       .eq("status", "approved")
       .or(orParts.join(","))
-      .limit(80);
+      .limit(100);
 
     if (!error && data) {
-      rows = data as unknown as Skill[];
+      rows = data as Skill[];
     }
   }
 
-  const ranked = rows
+  const scored = rows
     .map((skill) => ({ skill, score: scoreSkill(skill, rawQuery, intent) }))
     .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
-    .map(({ skill }) => ({
-      id: skill.id,
-      title: skill.title,
-      slug: skill.slug,
-      category: skill.category,
-      description: skill.summary || skill.description,
-      installs: skill.installs ?? 0,
-      source_repo: skill.source_repo ?? null,
-      author_name: skill.author_name ?? null,
-    }));
+    .sort((a, b) => b.score - a.score);
+
+  const topFull = scored.slice(0, 40).map((entry) => entry.skill);
+  const authorIds = Array.from(
+    new Set(
+      topFull.map((s) => s.author_id).filter((id): id is string => Boolean(id))
+    )
+  );
+  const authorMap = new Map<string, Pick<PublicProfile, "name" | "avatar">>();
+  if (authorIds.length > 0) {
+    const { data: authorsData } = await supabase
+      .from("public_profiles")
+      .select("id, name, avatar")
+      .in("id", authorIds);
+
+    for (const author of (authorsData ?? []) as PublicProfile[]) {
+      authorMap.set(author.id, { name: author.name, avatar: author.avatar });
+    }
+  }
+
+  const matchedSkills = topFull.map((skill) => ({
+    ...skill,
+    author: (skill.author_id && authorMap.get(skill.author_id)) || {
+      name: skill.is_sample ? "Skills Gallery" : "Community",
+      avatar: null,
+    },
+  }));
+
+  const ranked = scored.slice(0, 8).map(({ skill }) => ({
+    id: skill.id,
+    title: skill.title,
+    slug: skill.slug,
+    category: skill.category,
+    description: skill.summary || skill.description,
+    installs: skill.installs ?? 0,
+    source_repo: skill.source_repo ?? null,
+    author_name: skill.author_name ?? null,
+  }));
 
   const webQuery = encodeURIComponent(`${rawQuery} AI skill SKILL.md`);
   const rawEncoded = encodeURIComponent(rawQuery);
@@ -408,6 +450,7 @@ export async function POST(request: NextRequest) {
     categories: intent.categories,
     keywords: intent.keywords,
     skills: ranked,
+    matchedSkills,
     webSearchLinks: {
       google: `https://www.google.com/search?q=${webQuery}`,
       skillsSh: `https://www.skills.sh/?q=${rawEncoded}`,

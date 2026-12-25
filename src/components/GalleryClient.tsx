@@ -188,6 +188,10 @@ export function GalleryClient({
     keywords: string[];
     categories: string[];
   } | null>(null);
+  const [smartResults, setSmartResults] = useState<{
+    query: string;
+    skills: SkillWithAuthor[];
+  } | null>(null);
   const [smartSearching, setSmartSearching] = useState(false);
   const noticeTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -204,6 +208,7 @@ export function GalleryClient({
     if (trimmed.length < 2) {
       const frame = window.requestAnimationFrame(() => {
         setSmartIntent(null);
+        setSmartResults(null);
         setSmartSearching(false);
       });
       return () => window.cancelAnimationFrame(frame);
@@ -226,16 +231,30 @@ export function GalleryClient({
           mode: "ai" | "smart";
           keywords: string[];
           categories: string[];
+          matchedSkills?: SkillWithAuthor[];
         };
-        setSmartIntent(data);
+        setSmartIntent({
+          query: data.query,
+          summary: data.summary,
+          mode: data.mode,
+          keywords: data.keywords,
+          categories: data.categories,
+        });
+        setSmartResults({
+          query: data.query,
+          skills: Array.isArray(data.matchedSkills) ? data.matchedSkills : [],
+        });
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setSmartIntent(null);
+          setSmartResults(null);
         }
       } finally {
-        setSmartSearching(false);
+        if (!controller.signal.aborted) {
+          setSmartSearching(false);
+        }
       }
-    }, 420);
+    }, 320);
 
     return () => {
       window.clearTimeout(timer);
@@ -458,7 +477,31 @@ export function GalleryClient({
       : "All";
 
   const q = query.trim().toLowerCase();
-  const baseFiltered = items.filter((skill) => {
+  const matchingSmartSkills =
+    q.length >= 2 && smartResults && smartResults.query.toLowerCase() === q
+      ? smartResults.skills
+      : [];
+  const searchPool = (() => {
+    if (matchingSmartSkills.length === 0) return items;
+    const seen = new Set<string>();
+    const merged: SkillWithAuthor[] = [];
+    for (const s of matchingSmartSkills) {
+      if (!seen.has(s.id)) {
+        seen.add(s.id);
+        merged.push(s);
+      }
+    }
+    for (const s of items) {
+      if (!seen.has(s.id)) {
+        seen.add(s.id);
+        merged.push(s);
+      }
+    }
+    return merged;
+  })();
+  const smartResultIds = new Set(matchingSmartSkills.map((s) => s.id));
+
+  const baseFiltered = searchPool.filter((skill) => {
     if (category !== "All" && !matchesCategory(skill, category)) {
       return false;
     }
@@ -534,11 +577,20 @@ export function GalleryClient({
     }
 
     if (!q) return true;
+    // Direct matches returned by server-side Supabase search always pass text filter
+    if (smartResultIds.has(skill.id)) return true;
+
     const titleLower = skill.title.toLowerCase();
+    const slugLower = (skill.slug ?? "").toLowerCase();
+    const authorLower = (skill.author_name ?? "").toLowerCase();
+    const repoLower = (skill.source_repo ?? "").toLowerCase();
     const descLower = (skill.summary || skill.description).toLowerCase();
     const tagsLower = skill.tags.map((tag) => tag.toLowerCase());
     if (
       titleLower.includes(q) ||
+      slugLower.includes(q) ||
+      authorLower.includes(q) ||
+      repoLower.includes(q) ||
       descLower.includes(q) ||
       tagsLower.some((tag) => tag.includes(q))
     ) {
@@ -547,7 +599,7 @@ export function GalleryClient({
 
     // Default smart/AI expanded keyword matching (word-boundary so "ui" doesn't match "build")
     if (smartIntent && smartIntent.query.toLowerCase() === q) {
-      const haystack = `${skill.title} ${skill.summary || skill.description} ${skill.tags.join(" ")}`;
+      const haystack = `${skill.title} ${skill.slug ?? ""} ${skill.author_name ?? ""} ${skill.source_repo ?? ""} ${skill.summary || skill.description} ${skill.tags.join(" ")}`;
       const kwMatch = smartIntent.keywords.some((kw) => {
         const clean = kw.trim();
         if (!clean) return false;
@@ -557,6 +609,9 @@ export function GalleryClient({
         }
         return (
           titleLower.includes(clean) ||
+          slugLower.includes(clean) ||
+          authorLower.includes(clean) ||
+          repoLower.includes(clean) ||
           descLower.includes(clean) ||
           tagsLower.some((tag) => tag.includes(clean))
         );
@@ -586,14 +641,15 @@ export function GalleryClient({
       return [...baseFiltered].sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0));
     }
     if (sort === "trending") {
-      const cutoff = nowMs !== null ? nowMs - PERIOD_MS[period] : 0;
+      // Never hide matching search results behind the 7-day trending time window
       const inWindow =
-        nowMs !== null
-          ? baseFiltered.filter((s) => {
+        q || nowMs === null
+          ? baseFiltered
+          : baseFiltered.filter((s) => {
+              const cutoff = nowMs - PERIOD_MS[period];
               const ts = Date.parse(s.repo_updated_at || s.created_at);
               return !Number.isNaN(ts) && ts >= cutoff;
-            })
-          : baseFiltered;
+            });
       return [...inWindow].sort(
         (a, b) =>
           (b.installs ?? 0) + b.like_count - ((a.installs ?? 0) + a.like_count)
@@ -1099,6 +1155,9 @@ export function GalleryClient({
               <p className="mt-1 text-[14px] text-muted">{loadError}</p>
             </div>
           ) : filteredSkills.length === 0 ? (
+            q.length >= 2 && smartSearching ? (
+              <SkillCardSkeletonGrid count={6} />
+            ) : (
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1150,6 +1209,7 @@ export function GalleryClient({
                 )}
               </div>
             </motion.div>
+            )
           ) : q.length >= 2 && category === "All" ? (
             <div className="space-y-8">
               {(() => {

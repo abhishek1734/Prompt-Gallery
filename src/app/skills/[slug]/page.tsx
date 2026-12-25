@@ -258,10 +258,10 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           <span>Back to gallery</span>
         </Link>
 
-        {/* Original gap between center content and right details sidebar */}
-        <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Center content LEFT (~68%) */}
-          <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-8">
+        {/* Original gap between center content and slightly narrower right details sidebar */}
+        <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
+          {/* Center content LEFT */}
+          <FadeIn className="order-2 space-y-8 lg:order-1">
             {/* Preview frame */}
             <div
               className={`relative w-full overflow-hidden rounded-[12px] border border-border/50 bg-surface ${
@@ -391,7 +391,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           </FadeIn>
 
           {/* Right sidebar (~32%) ordered to match reference in Skills Gallery's style */}
-          <aside className="order-1 lg:order-2 lg:col-span-4">
+          <aside className="order-1 lg:order-2">
             <FadeIn delay={0.08} className="space-y-5 lg:sticky lg:top-8">
               <div>
                 <div className="flex flex-wrap items-center gap-2">

@@ -49,10 +49,24 @@ export async function GET(request: NextRequest) {
   }
 
   if (q) {
-    const escaped = q.replace(/[%_]/g, "\\$&");
-    queryBuilder = queryBuilder.or(
-      `title.ilike.%${escaped}%,description.ilike.%${escaped}%,tags.cs.{${escaped}}`
-    );
+    // Strip PostgREST control characters so multi-word or punctuated queries never 500
+    const safe = q.replace(/[,()%_]/g, " ").replace(/\s+/g, " ").trim();
+    if (safe) {
+      const orParts = [
+        `title.ilike.%${safe}%`,
+        `slug.ilike.%${safe}%`,
+        `summary.ilike.%${safe}%`,
+        `description.ilike.%${safe}%`,
+        `author_name.ilike.%${safe}%`,
+        `source_repo.ilike.%${safe}%`,
+      ];
+      if (/^[a-z0-9-]+$/i.test(safe)) {
+        orParts.push(`tags.cs.{${safe}}`);
+      }
+      queryBuilder = queryBuilder
+        .or(orParts.join(","))
+        .order("installs", { ascending: false });
+    }
   }
 
   const { data, error, count } = await queryBuilder.range(
