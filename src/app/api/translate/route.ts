@@ -9,9 +9,9 @@ import { detectNonEnglish, type TranslatableSection } from "@/lib/translate";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 160;
-const MAX_SECTIONS = 14;
+const MAX_SECTIONS = 12;
 const MAX_SECTION_CHARS = 3000;
-const MAX_BATCH_CHARS = 1800;
+const MAX_BATCH_CHARS = 4000;
 
 interface CacheEntry {
   sections: TranslatableSection[];
@@ -238,19 +238,13 @@ export async function POST(request: NextRequest) {
   let anySucceeded = false;
   let lastProvider: string | undefined;
 
-  for (let i = 0; i < batches.length; i += 2) {
-    const group = batches.slice(i, i + 2);
-    const groupResults = await Promise.all(
-      group.map((batch) => translateBatch(batch))
-    );
-
-    for (const res of groupResults) {
-      if (res.ok) {
-        anySucceeded = true;
-        lastProvider = res.provider ?? lastProvider;
-        for (const [idx, translated] of res.results.entries()) {
-          translatedSections[idx] = translated;
-        }
+  for (const batch of batches) {
+    const res = await translateBatch(batch);
+    if (res.ok) {
+      anySucceeded = true;
+      lastProvider = res.provider ?? lastProvider;
+      for (const [idx, translated] of res.results.entries()) {
+        translatedSections[idx] = translated;
       }
     }
   }

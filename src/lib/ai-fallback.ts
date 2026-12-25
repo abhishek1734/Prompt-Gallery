@@ -42,7 +42,7 @@ const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_MODEL = "openrouter/free";
 
-const COOLDOWN_MS = 15 * 60 * 1000;
+const COOLDOWN_MS = 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 8000;
 
 interface ProviderState {
