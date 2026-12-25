@@ -189,7 +189,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
         >
           <div
             title={creator.label}
-            className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-white/30 backdrop-blur-xs"
+            className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background/90 text-[11px] font-semibold text-foreground shadow-sm ring-1 ring-border/70 backdrop-blur-xs"
           >
             {creator.avatarUrl && !avatarFailed ? (
               <img
@@ -205,7 +205,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
               <span aria-hidden="true">{creator.initial}</span>
             )}
           </div>
-          <span className="min-w-0 truncate rounded-full bg-background/90 px-2.5 py-1 text-[12px] font-medium text-foreground opacity-0 shadow-xs ring-1 ring-white/20 backdrop-blur-xs transition-all duration-200 -translate-x-1 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100">
+          <span className="min-w-0 truncate rounded-full bg-background/90 px-2.5 py-1 text-[12px] font-medium text-foreground opacity-0 shadow-xs ring-1 ring-border/70 backdrop-blur-xs transition-all duration-200 -translate-x-1 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100">
             {creator.label}
           </span>
         </div>
@@ -214,7 +214,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
         {cardAgents.length > 0 && (
           <div
             aria-label={`Compatible agents: ${cardAgents.join(", ")}`}
-            className="pointer-events-none absolute right-2.5 bottom-2.5 z-10 flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1.5 text-foreground shadow-xs ring-1 ring-white/20 backdrop-blur-xs"
+            className="pointer-events-none absolute right-2.5 bottom-2.5 z-10 flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1.5 text-foreground shadow-xs ring-1 ring-border/70 backdrop-blur-xs"
           >
             {cardAgents.slice(0, 4).map((agent) => (
               <span key={agent} title={agent} className="inline-flex">
