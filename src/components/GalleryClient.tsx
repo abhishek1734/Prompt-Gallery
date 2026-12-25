@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bookmark,
+  Clock,
   FilePlus2,
   Flame,
   LogOut,
@@ -13,6 +14,13 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  getAutocompleteSuggestion,
+  getRecentSearches,
+  removeRecentSearch,
+} from "@/lib/search-history";
 import { SKILL_CATEGORIES, type SkillCategory } from "@/types/database";
 import type { SkillWithAuthor } from "@/lib/skills";
 import { Sidebar } from "@/components/Sidebar";
@@ -193,12 +201,17 @@ export function GalleryClient({
     skills: SkillWithAuthor[];
   } | null>(null);
   const [smartSearching, setSmartSearching] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const noticeTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadingRef = useRef(false);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setNowMs(Date.now()));
+    const frame = window.requestAnimationFrame(() => {
+      setNowMs(Date.now());
+      setRecentSearches(getRecentSearches());
+    });
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
@@ -244,6 +257,9 @@ export function GalleryClient({
           query: data.query,
           skills: Array.isArray(data.matchedSkills) ? data.matchedSkills : [],
         });
+        if (data.matchedSkills && data.matchedSkills.length > 0) {
+          setRecentSearches(addRecentSearch(trimmed));
+        }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setSmartIntent(null);
@@ -798,52 +814,170 @@ export function GalleryClient({
             </div>
 
             <div className="flex w-full shrink-0 items-center gap-2 xl:w-auto xl:gap-2.5">
-              <div className="relative min-w-0 flex-1 xl:w-[252px] xl:flex-none">
-                <Search
-                  size={15}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
-                />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => handleQueryChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      updateUrl({ nextQuery: query });
-                      (e.currentTarget as HTMLInputElement).blur();
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }
-                  }}
-                  placeholder="Search skills"
-                  aria-label="Search skills by title, description, or tags (Ctrl+S for AI smart search)"
-                  className={`h-10 w-full rounded-[10px] border border-border bg-surface pl-9 text-[14px] text-foreground placeholder:text-muted transition-colors hover:border-foreground/15 focus:border-foreground/25 focus:bg-surface-hover focus:outline-none sm:h-auto sm:py-1.5 ${
-                    query ? "pr-9" : "pr-4 sm:pr-16"
-                  }`}
-                />
-                {!query ? (
-                  <button
-                    type="button"
-                    onClick={() => setCommandOpen(true)}
-                    title="Open command search (Ctrl+S)"
-                    className="absolute top-1/2 right-2 hidden -translate-y-1/2 items-center rounded-[6px] border border-border bg-background px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted hover:text-foreground sm:inline-flex"
-                  >
-                    Ctrl+S
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleQueryChange("")}
-                    aria-label="Clear search"
-                    className="pressable absolute top-1/2 right-2.5 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-foreground sm:h-5 sm:w-5"
-                  >
-                    <X size={14} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+              {(() => {
+                const suggestion =
+                  searchFocused && query.length > 0
+                    ? getAutocompleteSuggestion(query, [
+                        ...recentSearches,
+                        ...(smartResults?.skills ?? []).flatMap((s) => [
+                          s.title,
+                          s.slug,
+                        ]),
+                        ...(smartIntent?.keywords ?? []),
+                        ...items.flatMap((s) => [
+                          s.title,
+                          s.slug,
+                          s.author_name ?? "",
+                          ...s.tags,
+                        ]),
+                      ])
+                    : null;
+
+                return (
+                  <div className="relative min-w-0 flex-1 xl:w-[252px] xl:flex-none">
+                    <Search
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-muted"
+                    />
+                    {suggestion && (
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 flex items-center overflow-hidden rounded-[10px] border border-transparent pl-9 text-[14px] whitespace-pre ${
+                          query ? "pr-9" : "pr-4 sm:pr-16"
+                        }`}
+                      >
+                        <span className="invisible">{query}</span>
+                        <span className="truncate text-muted/55">
+                          {suggestion.slice(query.length)}
+                        </span>
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      value={query}
+                      onFocus={() => {
+                        setSearchFocused(true);
+                        setRecentSearches(getRecentSearches());
+                      }}
+                      onBlur={() => setSearchFocused(false)}
+                      onChange={(e) => handleQueryChange(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (
+                          suggestion &&
+                          (e.key === "Tab" ||
+                            (e.key === "ArrowRight" &&
+                              e.currentTarget.selectionStart === query.length))
+                        ) {
+                          e.preventDefault();
+                          handleQueryChange(suggestion);
+                          return;
+                        }
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const trimmed = query.trim();
+                          if (trimmed.length >= 2) {
+                            setRecentSearches(addRecentSearch(trimmed));
+                          }
+                          updateUrl({ nextQuery: query });
+                          (e.currentTarget as HTMLInputElement).blur();
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }
+                      }}
+                      placeholder="Search skills"
+                      aria-label="Search skills by title, description, or tags (Ctrl+S for AI smart search)"
+                      className={`relative z-[1] h-10 w-full rounded-[10px] border border-border bg-surface/90 pl-9 text-[14px] text-foreground placeholder:text-muted transition-colors hover:border-foreground/15 focus:border-foreground/25 focus:bg-transparent focus:outline-none sm:h-auto sm:py-1.5 ${
+                        query ? "pr-9" : "pr-4 sm:pr-16"
+                      } ${suggestion ? "!bg-transparent" : ""}`}
+                    />
+                    {!query ? (
+                      <button
+                        type="button"
+                        onClick={() => setCommandOpen(true)}
+                        title="Open command search (Ctrl+S)"
+                        className="absolute top-1/2 right-2 z-10 hidden -translate-y-1/2 items-center rounded-[6px] border border-border bg-background px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted hover:text-foreground sm:inline-flex"
+                      >
+                        Ctrl+S
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleQueryChange("")}
+                        aria-label="Clear search"
+                        className="pressable absolute top-1/2 right-2.5 z-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-foreground sm:h-5 sm:w-5"
+                      >
+                        <X size={14} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    )}
+
+                    {/* Top 5 most recent searches while active with empty input */}
+                    {searchFocused &&
+                      query.trim().length === 0 &&
+                      recentSearches.length > 0 && (
+                        <div
+                          role="listbox"
+                          aria-label="Recent searches"
+                          onMouseDown={(e) => e.preventDefault()}
+                          className="menu-modal absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden p-1.5"
+                        >
+                          <div className="flex items-center justify-between px-2.5 py-1.5">
+                            <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+                              Recent searches
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRecentSearches(clearRecentSearches())
+                              }
+                              className="text-[11px] font-medium text-muted hover:text-foreground"
+                            >
+                              Clear
+                            </button>
+                          </div>
+                          <ul className="space-y-0.5">
+                            {recentSearches.slice(0, 5).map((term) => (
+                              <li key={term} className="group flex items-center">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRecentSearches(addRecentSearch(term));
+                                    handleQueryChange(term);
+                                    setSearchFocused(false);
+                                  }}
+                                  className="flex min-w-0 flex-1 items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-[13.5px] text-foreground/90 hover:bg-surface-hover"
+                                >
+                                  <Clock
+                                    size={13.5}
+                                    strokeWidth={1.75}
+                                    className="shrink-0 text-muted"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">{term}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Remove recent search ${term}`}
+                                  onClick={() =>
+                                    setRecentSearches(removeRecentSearch(term))
+                                  }
+                                  className="mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted opacity-0 transition-opacity hover:bg-surface-hover hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+                                >
+                                  <X
+                                    size={12.5}
+                                    strokeWidth={1.75}
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                  </div>
+                );
+              })()}
 
               <button
                 type="button"

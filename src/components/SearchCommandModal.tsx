@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   Bookmark,
+  Clock,
   Compass,
   Flame,
   Globe,
@@ -13,6 +14,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   SunMoon,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +22,13 @@ import type { SkillWithAuthor } from "@/lib/skills";
 import { useSettings } from "@/components/SettingsProvider";
 import { useMenuSound } from "@/lib/sound";
 import { SearchResultsSkeleton } from "@/components/Skeletons";
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  getAutocompleteSuggestion,
+  getRecentSearches,
+  removeRecentSearch,
+} from "@/lib/search-history";
 
 interface SearchCommandModalProps {
   open: boolean;
@@ -81,6 +90,7 @@ export function SearchCommandModal({
     null
   );
   const [smartLoading, setSmartLoading] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
   useMenuSound(open);
 
@@ -90,6 +100,7 @@ export function SearchCommandModal({
       setSearch(initialQuery);
       setActiveIndex(0);
       setSmartResult(null);
+      setRecentSearches(getRecentSearches());
       inputRef.current?.focus();
     });
     return () => window.cancelAnimationFrame(frame);
@@ -125,6 +136,9 @@ export function SearchCommandModal({
         }
         const data = (await res.json()) as SmartSearchResponse;
         setSmartResult(data);
+        if (data.skills && data.skills.length > 0) {
+          setRecentSearches(addRecentSearch(trimmed));
+        }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setSmartResult(null);
@@ -293,6 +307,16 @@ export function SearchCommandModal({
   const safeIndex =
     entries.length > 0 ? Math.min(activeIndex, entries.length - 1) : 0;
 
+  const autocompleteSuggestion = useMemo(() => {
+    if (search.length === 0) return null;
+    return getAutocompleteSuggestion(search, [
+      ...recentSearches,
+      ...(smartResult?.skills ?? []).flatMap((s) => [s.title, s.slug]),
+      ...(smartResult?.keywords ?? []),
+      ...skills.flatMap((s) => [s.title, s.slug, s.author_name ?? "", ...s.tags]),
+    ]);
+  }, [search, recentSearches, smartResult, skills]);
+
   useEffect(() => {
     if (!open) return;
 
@@ -300,6 +324,18 @@ export function SearchCommandModal({
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (
+        autocompleteSuggestion &&
+        (e.key === "Tab" ||
+          (e.key === "ArrowRight" &&
+            inputRef.current &&
+            inputRef.current.selectionStart === search.length))
+      ) {
+        e.preventDefault();
+        setSearch(autocompleteSuggestion);
+        setActiveIndex(0);
         return;
       }
       if (e.key === "ArrowDown") {
@@ -320,13 +356,25 @@ export function SearchCommandModal({
       }
       if (e.key === "Enter" && !e.repeat && !smartLoading && entries[safeIndex]) {
         e.preventDefault();
+        const trimmed = search.trim();
+        if (trimmed.length >= 2) {
+          setRecentSearches(addRecentSearch(trimmed));
+        }
         entries[safeIndex].run();
       }
     }
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, entries, safeIndex, smartLoading]);
+  }, [
+    open,
+    onClose,
+    entries,
+    safeIndex,
+    smartLoading,
+    autocompleteSuggestion,
+    search,
+  ]);
 
   const trimmedQuery = search.trim();
   const webLinks = smartResult?.webSearchLinks ?? {
@@ -381,18 +429,36 @@ export function SearchCommandModal({
                   aria-hidden="true"
                 />
               )}
-              <input
-                ref={inputRef}
-                type="text"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setActiveIndex(0);
-                }}
-                placeholder="Describe a skill (e.g. ui/ux design skill) or run a command..."
-                aria-label="Describe a skill or run a command"
-                className="min-w-0 flex-1 bg-transparent text-[15px] text-foreground placeholder:text-muted focus:outline-none"
-              />
+              <div className="relative min-w-0 flex-1">
+                {autocompleteSuggestion && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-center overflow-hidden text-[15px] whitespace-pre"
+                  >
+                    <span className="invisible">{search}</span>
+                    <span className="truncate text-muted/55">
+                      {autocompleteSuggestion.slice(search.length)}
+                    </span>
+                  </div>
+                )}
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setActiveIndex(0);
+                  }}
+                  placeholder="Describe a skill (e.g. ui/ux design skill) or run a command..."
+                  aria-label="Describe a skill or run a command"
+                  className="relative z-[1] w-full bg-transparent text-[15px] text-foreground placeholder:text-muted focus:outline-none"
+                />
+              </div>
+              {autocompleteSuggestion && (
+                <span className="hidden rounded-[6px] border border-border bg-surface px-1.5 py-0.5 text-[10.5px] font-medium text-muted sm:inline-flex">
+                  Tab
+                </span>
+              )}
               <button
                 type="button"
                 onClick={onClose}
@@ -424,6 +490,61 @@ export function SearchCommandModal({
 
             {/* Scrollable results list */}
             <div className="max-h-[58vh] overflow-y-auto p-2">
+              {!q && recentSearches.length > 0 && (
+                <div className="mb-2 border-b border-border/70 pb-2">
+                  <div className="flex items-center justify-between px-3 py-1.5">
+                    <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+                      Recent searches
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRecentSearches(clearRecentSearches())}
+                      className="text-[11px] font-medium text-muted hover:text-foreground"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <div className="space-y-0.5">
+                    {recentSearches.slice(0, 5).map((term) => (
+                      <div key={term} className="group flex items-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRecentSearches(addRecentSearch(term));
+                            setSearch(term);
+                            setActiveIndex(0);
+                            inputRef.current?.focus();
+                          }}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] text-foreground/90 hover:bg-surface-hover"
+                        >
+                          <Clock
+                            size={14}
+                            strokeWidth={1.75}
+                            className="shrink-0 text-muted"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{term}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remove recent search ${term}`}
+                          onClick={() =>
+                            setRecentSearches(removeRecentSearch(term))
+                          }
+                          className="mr-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted opacity-0 transition-opacity hover:bg-surface-hover hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+                        >
+                          <X
+                            size={13}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {smartLoading && (
                 <div className="pb-1">
                   <p className="px-3 py-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">
