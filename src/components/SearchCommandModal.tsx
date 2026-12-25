@@ -347,7 +347,7 @@ export function SearchCommandModal({
           role="dialog"
           aria-modal="true"
           aria-label="Search skills or ask AI"
-          className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]"
+          className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[7vh] sm:px-4 sm:pt-[12vh]"
         >
           <motion.div
             initial={{ opacity: 0 }}

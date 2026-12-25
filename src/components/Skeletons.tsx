@@ -196,27 +196,50 @@ export function SettingsSkeleton() {
     <div
       aria-label="Loading settings"
       aria-busy="true"
-      className="mx-auto max-w-[780px] space-y-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-10"
+      className="mx-auto max-w-[1160px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
     >
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-80 max-w-full" />
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-44" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="h-8 w-36 rounded-full" />
+          <Skeleton className="h-8 w-24 rounded-[10px]" />
+        </div>
       </div>
-      <div className="space-y-6 rounded-[14px] border border-border bg-surface/40 p-6">
-        <div className="flex items-center gap-4">
-          <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
-          <div className="space-y-2">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-4 w-52" />
+
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-5 rounded-[14px] border border-border bg-surface/40 p-5 sm:p-6 lg:col-span-7">
+          <Skeleton className="h-5 w-20" />
+          <div className="flex items-center gap-4 rounded-[12px] border border-border/70 p-3.5">
+            <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-28" />
+              <Skeleton className="h-3 w-40" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full sm:col-span-2" />
+            <Skeleton className="h-20 w-full sm:col-span-2" />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
+
+        <div className="flex flex-col gap-6 lg:col-span-5">
+          <div className="space-y-4 rounded-[14px] border border-border bg-surface/40 p-5 sm:p-6">
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+          <div className="space-y-4 rounded-[14px] border border-border bg-surface/40 p-5 sm:p-6">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
         </div>
-        <Skeleton className="h-24 w-full" />
       </div>
     </div>
   );

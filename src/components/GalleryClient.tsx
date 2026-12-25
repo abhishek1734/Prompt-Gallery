@@ -628,9 +628,9 @@ export function GalleryClient({
           </div>
         </header>
 
-        {/* Fixed pills & search bar (stays pinned while scrolling) */}
-        <div className="sticky top-14 z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 lg:h-16">
-          <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-6 lg:py-0">
+        {/* Fixed pills & search bar (stays pinned while scrolling; stacks cleanly on mobile/tablet) */}
+        <div className="sticky top-14 z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 xl:h-16">
+          <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:px-6 xl:flex-row xl:items-center xl:justify-between xl:py-0">
             <div
               role="tablist"
               aria-label={
@@ -638,7 +638,7 @@ export function GalleryClient({
                   ? "Trending and AI agent filters"
                   : `Filter ${category} sub-categories`
               }
-              className="no-scrollbar -mx-4 flex min-w-0 items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0 sm:pb-0"
+              className="no-scrollbar -mx-4 flex min-w-0 items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:-mx-6 sm:px-6 xl:mx-0 xl:px-0 xl:pb-0"
             >
               {category === "All" ? (
                 <>
@@ -741,8 +741,8 @@ export function GalleryClient({
               )}
             </div>
 
-            <div className="flex w-full shrink-0 items-center gap-2.5 sm:w-auto">
-              <div className="relative min-w-0 flex-1 sm:w-[236px] sm:flex-none md:w-[264px]">
+            <div className="flex w-full shrink-0 items-center gap-2.5 xl:w-auto">
+              <div className="relative min-w-0 flex-1 xl:w-[252px] xl:flex-none">
                 <Search
                   size={15}
                   strokeWidth={1.75}
