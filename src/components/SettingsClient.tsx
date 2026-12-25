@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Camera,
   Check,
   Eye,
   EyeOff,
@@ -23,6 +24,7 @@ import { AgentIcon } from "@/components/AgentIcon";
 import { SUPPORTED_AGENTS, type SupportedAgent } from "@/lib/agents";
 import { createClient } from "@/lib/supabase/client";
 import { SettingsSkeleton } from "@/components/Skeletons";
+import { AvatarEditorModal } from "@/components/AvatarEditorModal";
 import {
   TURNSTILE_SITE_KEY,
   TurnstileWidget,
@@ -47,6 +49,7 @@ export function SettingsClient() {
   const [marketingOptIn, setMarketingOptIn] = useState(true);
 
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -109,7 +112,7 @@ export function SettingsClient() {
     );
   }
 
-  async function handleAvatarUpload(e: ChangeEvent<HTMLInputElement>) {
+  function handleAvatarSelect(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !user) return;
@@ -126,23 +129,27 @@ export function SettingsClient() {
       return;
     }
 
+    setPendingAvatarFile(file);
+  }
+
+  async function handleSaveEditedAvatar(blob: Blob) {
+    if (!user) return;
+
+    setProfileNotice(null);
+    setProfileError(null);
     setUploadingAvatar(true);
     try {
       const supabase = createClient();
-      const ext =
-        file.type === "image/png"
-          ? "png"
-          : file.type === "image/webp"
-            ? "webp"
-            : "jpg";
+      const contentType = blob.type || "image/webp";
+      const ext = contentType === "image/png" ? "png" : "webp";
       const filePath = `${user.id}/avatar-${Date.now()}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from("skill-previews")
-        .upload(filePath, file, {
+        .upload(filePath, blob, {
           cacheControl: "3600",
           upsert: true,
-          contentType: file.type,
+          contentType,
         });
 
       if (uploadError) {
@@ -167,6 +174,7 @@ export function SettingsClient() {
 
       setAvatarUrl(publicUrl);
       setAvatarBroken(false);
+      setPendingAvatarFile(null);
       await refreshProfile();
       setProfileNotice("Profile photo updated.");
       window.setTimeout(() => setProfileNotice(null), 3000);
@@ -494,65 +502,87 @@ export function SettingsClient() {
               </div>
 
               {/* Avatar upload + preview */}
-              <div className="flex flex-wrap items-center gap-4 rounded-[12px] border border-border/70 bg-background/60 p-3.5">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10 text-[22px] font-semibold text-primary">
-                  {avatarUrl && !avatarBroken ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={avatarUrl}
-                      alt={displayName || "Profile avatar"}
-                      onError={() => setAvatarBroken(true)}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span>{avatarInitial}</span>
-                  )}
+              <div className="flex flex-col gap-4 rounded-[12px] border border-border/70 bg-background/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <button
+                    type="button"
+                    disabled={uploadingAvatar}
+                    onClick={() => fileInputRef.current?.click()}
+                    aria-label={avatarUrl ? "Change profile photo" : "Upload profile photo"}
+                    className="group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10 text-[22px] font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+                  >
+                    {avatarUrl && !avatarBroken ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={avatarUrl}
+                        alt={displayName || "Profile avatar"}
+                        onError={() => setAvatarBroken(true)}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>{avatarInitial}</span>
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                    >
+                      <Camera size={16} strokeWidth={1.75} />
+                    </span>
+                  </button>
+
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-medium text-foreground">
+                      Profile photo
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-muted">
+                      PNG, JPG, or WebP up to 2 MB.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={(e) => void handleAvatarUpload(e)}
-                      className="hidden"
-                    />
+                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleAvatarSelect}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingAvatar}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="btn-secondary inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[12.5px] font-medium disabled:opacity-60"
+                  >
+                    {uploadingAvatar ? (
+                      <Loader2
+                        size={13}
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Upload size={13} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                    <span>
+                      {uploadingAvatar
+                        ? "Uploading…"
+                        : avatarUrl
+                          ? "Change photo"
+                          : "Upload photo"}
+                    </span>
+                  </button>
+
+                  {avatarUrl && (
                     <button
                       type="button"
                       disabled={uploadingAvatar}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-medium disabled:opacity-60"
+                      onClick={() => void handleRemoveAvatar()}
+                      className="pressable inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-background px-3 text-[12.5px] font-medium text-muted hover:border-red-500/35 hover:bg-red-500/5 hover:text-red-500 disabled:opacity-50"
                     >
-                      {uploadingAvatar ? (
-                        <Loader2
-                          size={13}
-                          className="animate-spin"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Upload size={13} strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                      <span>
-                        {uploadingAvatar ? "Uploading…" : "Upload photo"}
-                      </span>
+                      <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Remove</span>
                     </button>
-
-                    {avatarUrl && (
-                      <button
-                        type="button"
-                        disabled={uploadingAvatar}
-                        onClick={() => void handleRemoveAvatar()}
-                        className="pressable inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-[12.5px] font-medium text-muted hover:bg-surface-hover hover:text-red-500 disabled:opacity-50"
-                      >
-                        <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Remove</span>
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-[12px] text-muted">
-                    PNG, JPG, or WebP up to 2 MB.
-                  </p>
+                  )}
                 </div>
               </div>
 
@@ -962,6 +992,16 @@ export function SettingsClient() {
           </div>
         </div>
       </div>
+
+      <AvatarEditorModal
+        open={Boolean(pendingAvatarFile)}
+        file={pendingAvatarFile}
+        saving={uploadingAvatar}
+        onClose={() => {
+          if (!uploadingAvatar) setPendingAvatarFile(null);
+        }}
+        onSave={handleSaveEditedAvatar}
+      />
     </PageShell>
   );
 }
