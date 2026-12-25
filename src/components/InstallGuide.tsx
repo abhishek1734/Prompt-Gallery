@@ -43,16 +43,16 @@ function CopySnippetButton({ text }: { text: string }) {
       type="button"
       onClick={() => void handleCopy()}
       aria-label="Copy command"
-      className="pressable inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted hover:text-foreground"
+      className="pressable inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[12px] font-medium text-muted transition-colors hover:border-foreground/25 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       {copied ? (
         <>
-          <Check size={11} strokeWidth={2.25} aria-hidden="true" />
+          <Check size={13} strokeWidth={2.25} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           <span>Copied</span>
         </>
       ) : (
         <>
-          <Copy size={11} strokeWidth={1.75} aria-hidden="true" />
+          <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
           <span>Copy</span>
         </>
       )}
@@ -79,17 +79,17 @@ function CopyIconButton({ text }: { text: string }) {
       onClick={() => void handleCopy()}
       aria-label={copied ? "Copied" : "Copy code"}
       title={copied ? "Copied" : "Copy code"}
-      className="pressable inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="pressable inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-transparent text-muted transition-colors hover:border-border hover:bg-background/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       {copied ? (
         <Check
-          size={14}
+          size={16}
           strokeWidth={2.25}
           className="text-emerald-600 dark:text-emerald-400"
           aria-hidden="true"
         />
       ) : (
-        <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+        <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
       )}
     </button>
   );
@@ -477,7 +477,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
         blocks.push(
           <div
             key={key++}
-            className="overflow-x-auto rounded-[10px] border border-border bg-background"
+            className="w-full max-w-[74ch] overflow-x-auto rounded-[10px] border border-border bg-background"
           >
             <table className="w-full border-collapse text-left text-[14.5px]">
               <tbody className="divide-y divide-border/70">
@@ -566,7 +566,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
         blocks.push(
           <details
             key={key++}
-            className="group overflow-hidden rounded-[10px] border border-border bg-background"
+            className="group w-full max-w-[74ch] overflow-hidden rounded-[10px] border border-border bg-background"
           >
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-[15px] font-medium text-foreground transition-colors hover:bg-surface/60 [&::-webkit-details-marker]:hidden">
               <ChevronRight
@@ -643,10 +643,10 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
             key={key++}
             className="group relative w-full max-w-[74ch] overflow-hidden rounded-[8px] bg-surface"
           >
-            <div className="absolute top-2.5 right-2.5 z-10">
+            <div className="absolute top-2 right-2 z-10">
               <CopyIconButton text={codeText} />
             </div>
-            <pre className="overflow-x-auto px-4 py-3.5 pr-12 font-mono text-[13px] leading-[1.6] text-foreground">
+            <pre className="overflow-x-auto px-4 py-3.5 pr-14 font-mono text-[13px] leading-[1.6] text-foreground">
               <code>
                 {highlightHashComments
                   ? splitLines.map((cl, idx) => {
@@ -745,7 +745,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       continue;
     }
 
-    // Markdown table (stays full width for scannability)
+    // Markdown table (constrained width so commands and copy buttons stay easy to reach)
     if (
       trimmed.startsWith("|") &&
       i + 1 < lines.length &&
@@ -770,7 +770,7 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       blocks.push(
         <div
           key={key++}
-          className="overflow-x-auto rounded-[10px] border border-border bg-background"
+          className="w-full max-w-[74ch] overflow-x-auto rounded-[10px] border border-border bg-background"
         >
           <table className="w-full border-collapse text-left text-[14.5px]">
             <thead>
