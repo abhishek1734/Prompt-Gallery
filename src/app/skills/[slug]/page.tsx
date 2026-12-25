@@ -258,8 +258,8 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           <span>Back to gallery</span>
         </Link>
 
-        {/* Wider gap between center content and right details sidebar */}
-        <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14 xl:gap-16">
+        {/* Original gap between center content and right details sidebar */}
+        <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Center content LEFT (~68%) */}
           <FadeIn className="order-2 space-y-8 lg:order-1 lg:col-span-8">
             {/* Preview frame */}
