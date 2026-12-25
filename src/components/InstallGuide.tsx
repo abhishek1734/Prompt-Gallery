@@ -60,6 +60,41 @@ function CopySnippetButton({ text }: { text: string }) {
   );
 }
 
+function CopyIconButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label={copied ? "Copied" : "Copy code"}
+      title={copied ? "Copied" : "Copy code"}
+      className="pressable inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      {copied ? (
+        <Check
+          size={14}
+          strokeWidth={2.25}
+          className="text-emerald-600 dark:text-emerald-400"
+          aria-hidden="true"
+        />
+      ) : (
+        <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
 function resolveDocUrl(rawUrl: string, readmeUrl: string): string | null {
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.startsWith("#")) return null;
@@ -587,10 +622,10 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       continue;
     }
 
-    // Fenced code block (stays full width for easy copy/reading)
+    // Fenced code block (GitHub-style clean tinted block with constrained width)
     const fenceMatch = line.match(/^\s*```([\w+-]*)/);
     if (fenceMatch) {
-      const lang = fenceMatch[1]?.trim() || "";
+      const lang = (fenceMatch[1]?.trim() || "").toLowerCase();
       const codeLines: string[] = [];
       i += 1;
       while (i < lines.length && !/^\s*```/.test(lines[i])) {
@@ -600,19 +635,34 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
       i += 1; // skip closing fence
       const codeText = codeLines.join("\n").trim();
       if (codeText) {
+        const highlightHashComments =
+          !lang || /^(bash|sh|zsh|shell|console|yaml|yml|python|py|toml|env)$/.test(lang);
+        const splitLines = codeText.split("\n");
         blocks.push(
           <div
             key={key++}
-            className="relative overflow-hidden rounded-[10px] border border-border bg-background"
+            className="group relative w-full max-w-[74ch] overflow-hidden rounded-[8px] bg-surface"
           >
-            <div className="flex items-center justify-between border-b border-border/70 bg-surface/40 px-3 py-1.5">
-              <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted">
-                {lang || "code"}
-              </span>
-              <CopySnippetButton text={codeText} />
+            <div className="absolute top-2.5 right-2.5 z-10">
+              <CopyIconButton text={codeText} />
             </div>
-            <pre className="overflow-x-auto p-3.5 font-mono text-[13px] leading-relaxed text-foreground">
-              <code>{codeText}</code>
+            <pre className="overflow-x-auto px-4 py-3.5 pr-12 font-mono text-[13px] leading-[1.6] text-foreground">
+              <code>
+                {highlightHashComments
+                  ? splitLines.map((cl, idx) => {
+                      const isComment = /^\s*#/.test(cl);
+                      return (
+                        <span
+                          key={idx}
+                          className={isComment ? "text-muted" : undefined}
+                        >
+                          {cl}
+                          {idx < splitLines.length - 1 ? "\n" : ""}
+                        </span>
+                      );
+                    })
+                  : codeText}
+              </code>
             </pre>
           </div>
         );

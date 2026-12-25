@@ -310,7 +310,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                       : "Short excerpt shown — check original source for full SKILL.md"}
                   </span>
                 </div>
-                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground sm:p-6">
+                <pre className="mt-3 max-w-[74ch] overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground sm:p-6">
                   {displayedInstructions}
                 </pre>
               </section>
@@ -325,7 +325,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 >
                   Example output
                 </h2>
-                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground/90 sm:p-6">
+                <pre className="mt-3 max-w-[74ch] overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface p-5 font-sans text-[15px] leading-relaxed text-foreground/90 sm:p-6">
                   {skill.example_output}
                 </pre>
               </section>
