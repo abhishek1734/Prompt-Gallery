@@ -25,14 +25,16 @@ export function DetailCoverMedia({
 
   if (failed) {
     return (
-      <SkillCoverArt
-        title={title}
-        slug={slug}
-        description={description}
-        authorName={authorName}
-        category={category}
-        size="detail"
-      />
+      <div className="h-[220px] w-full sm:h-[300px] lg:h-[340px]">
+        <SkillCoverArt
+          title={title}
+          slug={slug}
+          description={description}
+          authorName={authorName}
+          category={category}
+          size="detail"
+        />
+      </div>
     );
   }
 
@@ -42,7 +44,7 @@ export function DetailCoverMedia({
       src={imageUrl}
       alt={title}
       onError={() => setFailed(true)}
-      className="block h-full w-full object-contain object-center"
+      className="block h-auto max-h-[220px] w-full object-cover object-center sm:max-h-[300px] lg:max-h-[340px]"
     />
   );
 }
