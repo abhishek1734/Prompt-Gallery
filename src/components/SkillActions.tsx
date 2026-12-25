@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowUpRight, Check, Copy, Download, Terminal } from "lucide-react";
+import { Check, Copy, Download, Loader2, Terminal } from "lucide-react";
 import { useState } from "react";
 
 interface SkillActionsProps {
   title: string;
   slug: string;
   instructions: string;
-  /** When false, renders Copy install command + View repo instead of full SKILL.md actions. */
+  /** When false, renders Copy install command + Download .md (fetches real SKILL.md from GitHub). */
   canCopyFull?: boolean;
   /** Repository string (e.g. "owner/repo") used to build `npx skills add <repo>`. */
   sourceRepo?: string | null;
@@ -41,6 +41,18 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
+function triggerMarkdownDownload(content: string, filename: string) {
+  const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function SkillActions({
   title,
   slug,
@@ -50,6 +62,7 @@ export function SkillActions({
   sourceUrl = null,
 }: SkillActionsProps) {
   const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const installCommand = sourceRepo ? `npx skills add ${sourceRepo}` : null;
@@ -65,17 +78,34 @@ export function SkillActions({
     }
   }
 
-  function handleDownload() {
+  async function handleDownload() {
     setError(null);
-    const blob = new Blob([instructions], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${slug}.md`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    if (canCopyFull) {
+      triggerMarkdownDownload(instructions, `${slug}.md`);
+      return;
+    }
+
+    setDownloading(true);
+    try {
+      const res = await fetch(`/api/skills/${encodeURIComponent(slug)}/download`);
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setError(
+          data?.error ||
+            "Could not download SKILL.md. Check the Source link below."
+        );
+        return;
+      }
+      const markdown = await res.text();
+      triggerMarkdownDownload(markdown, `${slug}.md`);
+    } catch {
+      setError("Download failed. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
   }
 
   if (canCopyFull) {
@@ -99,7 +129,7 @@ export function SkillActions({
 
           <button
             type="button"
-            onClick={handleDownload}
+            onClick={() => void handleDownload()}
             aria-label={`Download ${title} as Markdown`}
             className="btn-secondary inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-2 text-[12.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-3 sm:text-[13px]"
           >
@@ -121,12 +151,8 @@ export function SkillActions({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Fallback actions when full SKILL.md isn't hosted or license isn't verified */}
-      <div
-        className={`grid gap-2 ${
-          installCommand && sourceUrl ? "grid-cols-2" : "grid-cols-1"
-        }`}
-      >
+      {/* Copy install command + Download .md (fetches real SKILL.md from GitHub on click) */}
+      <div className={`grid gap-2 ${installCommand ? "grid-cols-2" : "grid-cols-1"}`}>
         {installCommand && (
           <button
             type="button"
@@ -144,21 +170,24 @@ export function SkillActions({
           </button>
         )}
 
-        {sourceUrl && (
-          <a
-            href={sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-secondary inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-2 text-[12.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-3 sm:text-[13px]"
-          >
-            <span>View repo</span>
-            <ArrowUpRight size={13.5} strokeWidth={1.75} aria-hidden="true" />
-          </a>
-        )}
+        <button
+          type="button"
+          disabled={downloading}
+          onClick={() => void handleDownload()}
+          aria-label={`Download ${title} SKILL.md from GitHub`}
+          className="btn-secondary inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-2 text-[12.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 sm:px-3 sm:text-[13px]"
+        >
+          {downloading ? (
+            <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Download size={13} strokeWidth={1.75} aria-hidden="true" />
+          )}
+          <span>{downloading ? "Fetching…" : "Download .md"}</span>
+        </button>
       </div>
 
       {error && (
-        <p role="alert" className="text-[12.5px] text-muted">
+        <p role="alert" className="text-[12.5px] leading-snug text-muted">
           {error}
         </p>
       )}

@@ -358,6 +358,205 @@ function NavContent({
   );
 }
 
+const MENU_ROW_EASE = [0.22, 1, 0.36, 1] as const;
+
+function MobileMenuItem({
+  index,
+  children,
+}: {
+  index: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, filter: "blur(6px)", y: 8 }}
+      animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
+      exit={{ opacity: 0, filter: "blur(4px)", y: -4 }}
+      transition={{
+        duration: 0.34,
+        delay: Math.min(index * 0.028, 0.42),
+        ease: MENU_ROW_EASE,
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function MobileMenuOverlay({
+  activeCategory,
+  activePage,
+  onSelectCategory,
+  onClose,
+}: {
+  activeCategory: SkillCategory | "All";
+  activePage: NonNullable<SidebarProps["activePage"]>;
+  onSelectCategory: (category: SkillCategory | "All") => void;
+  onClose: () => void;
+}) {
+  let rowIndex = 0;
+
+  function pick(category: SkillCategory | "All") {
+    onSelectCategory(category);
+    onClose();
+  }
+
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Navigation menu"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col bg-background lg:hidden"
+    >
+      {/* Top bar aligned identically with mobile header so X replaces hamburger in place */}
+      <div className="flex h-[60px] shrink-0 items-center justify-between px-4">
+        <span className="text-[12.5px] font-medium text-muted">Browse</span>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close menu"
+          className="pressable inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <X size={21} strokeWidth={1.6} aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Borderless airy vertical navigation stack matching recent.design stagger */}
+      <div className="flex-1 overflow-y-auto px-4 pb-10">
+        <nav aria-label="Browse categories" className="space-y-1.5">
+          <MobileMenuItem index={rowIndex++}>
+            <button
+              type="button"
+              onClick={() => pick("All")}
+              className={`block w-full py-1 text-left text-[17px] leading-snug tracking-[-0.01em] transition-colors ${
+                activePage === "gallery" && activeCategory === "All"
+                  ? "font-semibold text-foreground"
+                  : "font-normal text-muted hover:text-foreground"
+              }`}
+            >
+              All skills
+            </button>
+          </MobileMenuItem>
+
+          {SKILL_CATEGORIES.map((category) => {
+            const active =
+              activePage === "gallery" && activeCategory === category;
+            return (
+              <MobileMenuItem key={category} index={rowIndex++}>
+                <button
+                  type="button"
+                  onClick={() => pick(category)}
+                  className={`block w-full py-1 text-left text-[17px] leading-snug tracking-[-0.01em] transition-colors ${
+                    active
+                      ? "font-semibold text-foreground"
+                      : "font-normal text-muted hover:text-foreground"
+                  }`}
+                >
+                  {category}
+                </button>
+              </MobileMenuItem>
+            );
+          })}
+        </nav>
+
+        {/* Resources */}
+        <div className="mt-7 space-y-1.5">
+          <MobileMenuItem index={rowIndex++}>
+            <p className="pb-0.5 text-[12.5px] font-medium text-muted/80">
+              Resources
+            </p>
+          </MobileMenuItem>
+
+          <MobileMenuItem index={rowIndex++}>
+            <Link
+              href="/library"
+              onClick={onClose}
+              className={`block py-1 text-[17px] leading-snug tracking-[-0.01em] transition-colors ${
+                activePage === "library"
+                  ? "font-semibold text-foreground"
+                  : "font-normal text-muted hover:text-foreground"
+              }`}
+            >
+              Library
+            </Link>
+          </MobileMenuItem>
+
+          <MobileMenuItem index={rowIndex++}>
+            <Link
+              href="/submit"
+              onClick={onClose}
+              className={`block py-1 text-[17px] leading-snug tracking-[-0.01em] transition-colors ${
+                activePage === "submit"
+                  ? "font-semibold text-foreground"
+                  : "font-normal text-muted hover:text-foreground"
+              }`}
+            >
+              Submit a skill
+            </Link>
+          </MobileMenuItem>
+
+          <MobileMenuItem index={rowIndex++}>
+            <Link
+              href="/settings"
+              onClick={onClose}
+              className="block py-1 text-[17px] leading-snug tracking-[-0.01em] font-normal text-muted transition-colors hover:text-foreground"
+            >
+              Settings
+            </Link>
+          </MobileMenuItem>
+        </div>
+
+        {/* Company */}
+        <div className="mt-7 space-y-1.5">
+          <MobileMenuItem index={rowIndex++}>
+            <p className="pb-0.5 text-[12.5px] font-medium text-muted/80">
+              Info
+            </p>
+          </MobileMenuItem>
+
+          <MobileMenuItem index={rowIndex++}>
+            <Link
+              href="/about"
+              onClick={onClose}
+              className={`block py-1 text-[17px] leading-snug tracking-[-0.01em] transition-colors ${
+                activePage === "about"
+                  ? "font-semibold text-foreground"
+                  : "font-normal text-muted hover:text-foreground"
+              }`}
+            >
+              About
+            </Link>
+          </MobileMenuItem>
+
+          <MobileMenuItem index={rowIndex++}>
+            <Link
+              href="/privacy"
+              onClick={onClose}
+              className="block py-1 text-[17px] leading-snug tracking-[-0.01em] font-normal text-muted transition-colors hover:text-foreground"
+            >
+              Privacy
+            </Link>
+          </MobileMenuItem>
+
+          <MobileMenuItem index={rowIndex++}>
+            <Link
+              href="/terms"
+              onClick={onClose}
+              className="block py-1 text-[17px] leading-snug tracking-[-0.01em] font-normal text-muted transition-colors hover:text-foreground"
+            >
+              Terms
+            </Link>
+          </MobileMenuItem>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export function Sidebar({
   activeCategory,
   activePage = "gallery",
@@ -423,44 +622,15 @@ export function Sidebar({
         </div>
       </header>
 
-      {/* Full-viewport right-side mobile menu with smooth Framer Motion slide */}
+      {/* Full-screen blur-stagger mobile menu matching recent.design */}
       <AnimatePresence>
         {mobileOpen && (
-          <div
-            className="fixed inset-0 z-50 lg:hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation menu"
-          >
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
-              className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
-              onClick={() => setMobileOpen(false)}
-            />
-            <motion.div
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{
-                type: "spring",
-                stiffness: 360,
-                damping: 36,
-                mass: 0.9,
-              }}
-              className="fixed inset-0 h-[100dvh] w-full bg-background shadow-2xl"
-            >
-              <NavContent
-                activeCategory={activeCategory}
-                activePage={activePage}
-                onSelectCategory={onSelectCategory}
-                onNotice={onNotice}
-                onCloseMobile={() => setMobileOpen(false)}
-              />
-            </motion.div>
-          </div>
+          <MobileMenuOverlay
+            activeCategory={activeCategory}
+            activePage={activePage}
+            onSelectCategory={onSelectCategory}
+            onClose={() => setMobileOpen(false)}
+          />
         )}
       </AnimatePresence>
     </>
