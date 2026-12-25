@@ -301,27 +301,23 @@ export function AuthSkeleton() {
         </div>
       </div>
 
-      {/* Right centered compact form skeleton */}
+      {/* Right centered minimal form skeleton */}
       <div className="flex flex-col justify-between px-6 py-7 sm:px-12 lg:px-14 lg:py-8">
         <div className="flex justify-between lg:justify-end">
           <Skeleton className="h-6 w-28 lg:hidden" />
-          <Skeleton className="h-8 w-8 rounded-full" />
+          <Skeleton className="h-9 w-9 rounded-full" />
         </div>
-        <div className="mx-auto my-6 w-full max-w-[380px] space-y-5">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-44" />
-            <Skeleton className="h-4 w-60" />
-          </div>
-          <Skeleton className="h-10 w-full rounded-[10px]" />
-          <div className="grid grid-cols-2 gap-2.5">
-            <Skeleton className="h-10 w-full rounded-[10px]" />
-            <Skeleton className="h-10 w-full rounded-[10px]" />
-          </div>
-          <Skeleton className="h-11 w-full rounded-[10px]" />
-          <Skeleton className="h-11 w-full rounded-[10px]" />
-          <Skeleton className="h-11 w-full rounded-[10px]" />
+        <div className="mx-auto my-6 flex w-full max-w-[380px] flex-col items-center space-y-4">
+          <Skeleton className="h-8 w-8 rounded-[8px]" />
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+          <Skeleton className="mt-2 h-12 w-full rounded-full" />
+          <Skeleton className="h-3 w-12" />
+          <Skeleton className="h-12 w-full rounded-full" />
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="h-3 w-60" />
         </div>
-        <Skeleton className="h-3.5 w-52" />
+        <Skeleton className="h-3 w-40 lg:hidden" />
       </div>
     </div>
   );

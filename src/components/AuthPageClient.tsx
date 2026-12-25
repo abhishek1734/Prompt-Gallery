@@ -73,24 +73,6 @@ function GoogleIcon() {
   );
 }
 
-function GitHubIcon() {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
-      />
-    </svg>
-  );
-}
-
 const FEATURED_AGENTS: SupportedAgent[] = [
   "Claude Code",
   "Codex",
@@ -147,6 +129,7 @@ export function AuthPageClient({
   const nextPath = searchParams.get("next") || "/";
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [emailStep, setEmailStep] = useState<"email" | "details">("email");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -424,7 +407,7 @@ export function AuthPageClient({
         </div>
       </aside>
 
-      {/* RIGHT PANEL: Clean centered login / signup form */}
+      {/* RIGHT PANEL: Clean minimal centered login / signup flow */}
       <div className="flex min-h-screen flex-col justify-between px-6 py-8 sm:px-10 lg:justify-center lg:px-14 xl:px-20">
         {/* Mobile-only brand link */}
         <Link
@@ -435,94 +418,20 @@ export function AuthPageClient({
           <span>Skills Gallery</span>
         </Link>
 
-        <div className="mx-auto my-auto w-full max-w-[390px] py-6">
+        <div className="mx-auto my-auto w-full max-w-[380px] py-6">
           <div className="flex flex-col items-center text-center">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[12px] border border-border bg-surface/60">
-              <LogoMark size={20} />
-            </div>
-            <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em] text-foreground">
-              {mode === "signup"
-                ? "Create your account"
-                : "Welcome to Skills Gallery"}
+            <LogoMark size={28} />
+            <h1 className="mt-4 text-[30px] leading-[1.12] font-bold tracking-[-0.03em] text-foreground">
+              Build your skill stack
             </h1>
-            <p className="mt-1 text-[14px] text-muted">
-              {mode === "signup"
-                ? "Create your account to get started."
-                : "Sign in to access your saved skills and settings."}
+            <p className="mt-2.5 max-w-[310px] text-[14.5px] leading-relaxed text-muted">
+              Save proven skills and workflows so your AI agents always know
+              what to do.
             </p>
           </div>
 
-          {/* Mode toggle */}
-          <div className="mt-5 grid grid-cols-2 rounded-[10px] border border-border bg-surface/60 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("signup");
-                setError(null);
-                setConfirmationSent(false);
-              }}
-              className={`rounded-[7px] py-1.5 text-[13px] font-medium transition-colors ${
-                mode === "signup"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted hover:text-foreground"
-              }`}
-            >
-              Sign up
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("signin");
-                setError(null);
-                setConfirmationSent(false);
-              }}
-              className={`rounded-[7px] py-1.5 text-[13px] font-medium transition-colors ${
-                mode === "signin"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted hover:text-foreground"
-              }`}
-            >
-              Sign in
-            </button>
-          </div>
-
-          {/* OAuth buttons */}
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              disabled={loadingProvider !== null}
-              onClick={() => void handleOAuth("google")}
-              className="btn-secondary flex w-full items-center justify-center gap-2 px-3 py-2 text-[13.5px] font-medium disabled:opacity-60"
-            >
-              <GoogleIcon />
-              <span>
-                {loadingProvider === "google" ? "Connecting…" : "Google"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled={loadingProvider !== null}
-              onClick={() => void handleOAuth("github")}
-              className="btn-secondary flex w-full items-center justify-center gap-2 px-3 py-2 text-[13.5px] font-medium disabled:opacity-60"
-            >
-              <GitHubIcon />
-              <span>
-                {loadingProvider === "github" ? "Connecting…" : "GitHub"}
-              </span>
-            </button>
-          </div>
-
-          <div className="my-4 flex items-center gap-3">
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
-            <span className="text-[11px] font-medium tracking-wider text-muted uppercase">
-              Or
-            </span>
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
-          </div>
-
           {confirmationSent ? (
-            <div className="rounded-[12px] border border-primary/25 bg-primary/5 p-5 text-center">
+            <div className="mt-7 rounded-[16px] border border-primary/25 bg-primary/5 p-5 text-center">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary">
                 <MailCheck size={20} strokeWidth={1.75} aria-hidden="true" />
               </div>
@@ -536,170 +445,292 @@ export function AuthPageClient({
               </p>
             </div>
           ) : (
-            <form
-              onSubmit={(e) => void handleEmailSubmit(e)}
-              className="space-y-3"
-            >
-              {mode === "signup" && (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="auth-first-name"
-                      className="mb-1 block text-[12px] font-medium text-muted"
-                    >
-                      First name
-                    </label>
-                    <input
-                      id="auth-first-name"
-                      type="text"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      autoComplete="given-name"
-                      placeholder="Luke"
-                      className="w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[14px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="auth-last-name"
-                      className="mb-1 block text-[12px] font-medium text-muted"
-                    >
-                      Last name
-                    </label>
-                    <input
-                      id="auth-last-name"
-                      type="text"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      autoComplete="family-name"
-                      placeholder="Dalton"
-                      className="w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[14px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
-                    />
-                  </div>
-                </div>
-              )}
+            <div className="mt-7 space-y-4">
+              {/* Google pill button */}
+              <button
+                type="button"
+                disabled={loadingProvider !== null}
+                onClick={() => void handleOAuth("google")}
+                className="pressable flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-surface text-[14.5px] font-medium text-foreground ring-1 ring-border/70 transition-colors hover:bg-surface-hover disabled:opacity-60"
+              >
+                <GoogleIcon />
+                <span>
+                  {loadingProvider === "google"
+                    ? "Connecting…"
+                    : "Continue with Google"}
+                </span>
+              </button>
 
-              <div>
-                <label
-                  htmlFor="auth-email"
-                  className="mb-1 block text-[12px] font-medium text-muted"
-                >
-                  Email
-                </label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  placeholder="you@company.com"
-                  className={`w-full rounded-[10px] border bg-background px-3 py-2 text-[14px] text-foreground transition-colors placeholder:text-muted/60 focus:ring-2 focus:outline-none ${
-                    showTempWarning
-                      ? "border-red-500/70 focus:border-red-500 focus:ring-red-500/15"
-                      : "border-border focus:border-primary focus:ring-primary/15"
-                  }`}
-                />
-                {showTempWarning && (
-                  <p className="mt-1 flex items-start gap-1.5 text-[12px] text-red-500">
+              {/* Hairline divider */}
+              <div className="flex items-center gap-3 px-2">
+                <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                <span className="text-[12.5px] font-normal text-muted">or</span>
+                <span className="h-px flex-1 bg-border" aria-hidden="true" />
+              </div>
+
+              {/* Email pill with embedded Continue button */}
+              <form
+                onSubmit={(e) => {
+                  if (emailStep === "email") {
+                    e.preventDefault();
+                    setError(null);
+                    if (!isValidEmailFormat(emailTrimmed)) {
+                      setError(
+                        "Please enter a valid email address (for example, name@domain.com)."
+                      );
+                      return;
+                    }
+                    if (isDisposableEmail(emailTrimmed)) {
+                      setError(
+                        "Temporary or disposable email addresses are not allowed. Please use a permanent email."
+                      );
+                      return;
+                    }
+                    setEmailStep("details");
+                    return;
+                  }
+                  void handleEmailSubmit(e);
+                }}
+                className="space-y-3"
+              >
+                <div>
+                  <label htmlFor="auth-email" className="sr-only">
+                    Email address
+                  </label>
+                  <div
+                    className={`flex h-12 items-center rounded-full bg-surface p-1.5 pl-4 ring-1 transition-all focus-within:ring-2 ${
+                      showTempWarning
+                        ? "ring-red-500/70 focus-within:ring-red-500/35"
+                        : "ring-border/70 focus-within:ring-primary/35"
+                    }`}
+                  >
+                    <input
+                      id="auth-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (error) setError(null);
+                      }}
+                      autoComplete="email"
+                      placeholder="Email address"
+                      className="min-w-0 flex-1 bg-transparent text-[14.5px] text-foreground placeholder:text-muted focus:outline-none"
+                    />
+                    {emailStep === "email" ? (
+                      <button
+                        type="submit"
+                        disabled={loadingProvider !== null || showTempWarning}
+                        className="pressable inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-55"
+                      >
+                        Continue
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmailStep("email");
+                          setPassword("");
+                          setError(null);
+                        }}
+                        className="pressable inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3 text-[12px] font-medium text-muted hover:text-foreground"
+                      >
+                        Change
+                      </button>
+                    )}
+                  </div>
+                  {showTempWarning && (
+                    <p className="mt-1.5 flex items-start gap-1.5 px-2 text-[12px] text-red-500">
+                      <AlertCircle
+                        size={13.5}
+                        strokeWidth={1.85}
+                        className="mt-0.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Temporary/disposable emails are blocked. Please use a
+                        permanent email address.
+                      </span>
+                    </p>
+                  )}
+                </div>
+
+                {/* Expanded details step (mode switch + optional name + password + Turnstile) */}
+                {emailStep === "details" && (
+                  <div className="space-y-3 rounded-[16px] border border-border bg-surface/40 p-4">
+                    <div className="grid grid-cols-2 rounded-full border border-border bg-background p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode("signup");
+                          setError(null);
+                        }}
+                        className={`rounded-full py-1.5 text-[12.5px] font-medium transition-colors ${
+                          mode === "signup"
+                            ? "bg-primary text-white shadow-xs"
+                            : "text-muted hover:text-foreground"
+                        }`}
+                      >
+                        Sign up
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode("signin");
+                          setError(null);
+                        }}
+                        className={`rounded-full py-1.5 text-[12.5px] font-medium transition-colors ${
+                          mode === "signin"
+                            ? "bg-primary text-white shadow-xs"
+                            : "text-muted hover:text-foreground"
+                        }`}
+                      >
+                        Sign in
+                      </button>
+                    </div>
+
+                    {mode === "signup" && (
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="auth-first-name"
+                            className="mb-1 block text-[12px] font-medium text-muted"
+                          >
+                            First name
+                          </label>
+                          <input
+                            id="auth-first-name"
+                            type="text"
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            autoComplete="given-name"
+                            placeholder="First name"
+                            className="w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[14px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="auth-last-name"
+                            className="mb-1 block text-[12px] font-medium text-muted"
+                          >
+                            Last name
+                          </label>
+                          <input
+                            id="auth-last-name"
+                            type="text"
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            autoComplete="family-name"
+                            placeholder="Last name"
+                            className="w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[14px] text-foreground transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <PasswordField
+                      id="auth-password"
+                      label="Password"
+                      value={password}
+                      onChange={setPassword}
+                      placeholder={
+                        mode === "signup"
+                          ? "12–16+ characters"
+                          : "Enter your password"
+                      }
+                      autoComplete={
+                        mode === "signup" ? "new-password" : "current-password"
+                      }
+                      required
+                      disabled={loadingProvider !== null}
+                      showRequirements={mode === "signup"}
+                    />
+
+                    {mode === "signup" && (
+                      <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
+                        <input
+                          type="checkbox"
+                          checked={optOutUpdates}
+                          onChange={(e) => setOptOutUpdates(e.target.checked)}
+                          className="h-3.5 w-3.5 rounded border-border accent-primary"
+                        />
+                        <span>Skip product update emails.</span>
+                      </label>
+                    )}
+
+                    <TurnstileWidget
+                      onVerify={setCaptchaToken}
+                      onExpire={() => setCaptchaToken("")}
+                      onError={() => setCaptchaToken("")}
+                      resetKey={captchaResetKey}
+                    />
+
+                    <button
+                      type="submit"
+                      disabled={
+                        loadingProvider !== null ||
+                        showTempWarning ||
+                        (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)
+                      }
+                      className="pressable flex h-11 w-full items-center justify-center rounded-full bg-primary px-4 text-[14px] font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
+                    >
+                      {loadingProvider === "email"
+                        ? mode === "signup"
+                          ? "Creating account…"
+                          : "Signing in…"
+                        : mode === "signup"
+                          ? "Create account"
+                          : "Sign in"}
+                    </button>
+                  </div>
+                )}
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-[12px] border border-red-500/25 bg-red-500/5 px-3.5 py-2.5 text-[12.5px] leading-snug text-red-500"
+                  >
                     <AlertCircle
-                      size={13.5}
+                      size={14}
                       strokeWidth={1.85}
                       className="mt-0.5 shrink-0"
                       aria-hidden="true"
                     />
-                    <span>
-                      Temporary/disposable emails are blocked. Please use a
-                      permanent email address.
-                    </span>
-                  </p>
+                    <span>{error}</span>
+                  </div>
                 )}
-              </div>
+              </form>
 
-              <PasswordField
-                id="auth-password"
-                label="Password"
-                value={password}
-                onChange={setPassword}
-                placeholder={
-                  mode === "signup"
-                    ? "12–16+ characters"
-                    : "Enter your password"
-                }
-                autoComplete={
-                  mode === "signup" ? "new-password" : "current-password"
-                }
-                required
-                disabled={loadingProvider !== null}
-                showRequirements={mode === "signup"}
-              />
-
-              {mode === "signup" && (
-                <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
-                  <input
-                    type="checkbox"
-                    checked={optOutUpdates}
-                    onChange={(e) => setOptOutUpdates(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-border accent-primary"
-                  />
-                  <span>Skip product update emails.</span>
-                </label>
-              )}
-
-              <TurnstileWidget
-                onVerify={setCaptchaToken}
-                onExpire={() => setCaptchaToken("")}
-                onError={() => setCaptchaToken("")}
-                resetKey={captchaResetKey}
-              />
-
-              {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-[10px] border border-red-500/25 bg-red-500/5 px-3 py-2 text-[12.5px] leading-snug text-red-500"
+              {/* Subtle GitHub link matching reference layout */}
+              <div className="pt-0.5 text-center">
+                <button
+                  type="button"
+                  disabled={loadingProvider !== null}
+                  onClick={() => void handleOAuth("github")}
+                  className="inline-flex items-center justify-center gap-1.5 text-[13.5px] font-medium text-muted transition-colors hover:text-foreground disabled:opacity-60"
                 >
-                  <AlertCircle
-                    size={14}
-                    strokeWidth={1.85}
-                    className="mt-0.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={
-                  loadingProvider !== null ||
-                  showTempWarning ||
-                  (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)
-                }
-                className="btn-primary flex w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[14px] font-medium disabled:opacity-60"
-              >
-                {loadingProvider === "email"
-                  ? mode === "signup"
-                    ? "Creating account…"
-                    : "Signing in…"
-                  : mode === "signup"
-                    ? "Create account"
-                    : "Sign in"}
-              </button>
-            </form>
+                  <span>
+                    {loadingProvider === "github"
+                      ? "Connecting to GitHub…"
+                      : "Continue with GitHub"}
+                  </span>
+                </button>
+              </div>
+            </div>
           )}
 
-          <p className="mt-4 text-center text-[12px] leading-relaxed text-muted">
-            By continuing, you agree to our{" "}
+          <p className="mt-5 text-center text-[12.5px] leading-relaxed text-muted">
+            By continuing you agree to our{" "}
             <Link
               href="/terms"
-              className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              className="text-foreground/85 underline decoration-border underline-offset-4 hover:text-foreground"
             >
               Terms
             </Link>{" "}
             and{" "}
             <Link
               href="/privacy"
-              className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              className="text-foreground/85 underline decoration-border underline-offset-4 hover:text-foreground"
             >
               Privacy Policy
             </Link>
