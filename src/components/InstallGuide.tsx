@@ -926,6 +926,9 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
   const [translatedByTab, setTranslatedByTab] = useState<
     Partial<Record<"skill" | "readme", TranslatableSection[]>>
   >({});
+  const [providerByTab, setProviderByTab] = useState<
+    Partial<Record<"skill" | "readme", string>>
+  >({});
   const [translatingTab, setTranslatingTab] = useState<
     "skill" | "readme" | null
   >(null);
@@ -947,8 +950,22 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
   );
 
   const translatedSections = translatedByTab[currentTabKey];
+  const translateProvider = providerByTab[currentTabKey];
   const translateError = translateErrorByTab[currentTabKey];
   const isTranslating = translatingTab === currentTabKey;
+
+  const providerLabel = (() => {
+    switch (translateProvider) {
+      case "groq":
+        return "Groq · GPT-OSS 20B";
+      case "gemini":
+        return "Gemini · 3.5 Flash-Lite";
+      case "openrouter":
+        return "OpenRouter · Free";
+      default:
+        return translateProvider || null;
+    }
+  })();
 
   useEffect(() => {
     if (!isForeignLanguage) return;
@@ -970,6 +987,7 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
         });
         const data = (await res.json().catch(() => null)) as {
           sections?: TranslatableSection[];
+          provider?: string;
           error?: string;
         } | null;
 
@@ -987,6 +1005,12 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
           ...prev,
           [tabKey]: data.sections,
         }));
+        if (data.provider) {
+          setProviderByTab((prev) => ({
+            ...prev,
+            [tabKey]: data.provider,
+          }));
+        }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setTranslateErrorByTab((prev) => ({
@@ -1090,57 +1114,80 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
               </span>
             )}
 
-            {/* AI Translated | Original toggle shown only for non-English skills */}
+            {/* AI Translated | Original toggle + inline status / model badge */}
             {isForeignLanguage && (
-              <div
-                role="tablist"
-                aria-label="Language view"
-                className="inline-flex items-center gap-0.5 rounded-[9px] border border-border bg-background p-0.5"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={languageView === "translated"}
-                  onClick={() => setLanguageView("translated")}
-                  className={`pressable inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
-                    languageView === "translated"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
-                  }`}
+              <div className="inline-flex flex-wrap items-center gap-2">
+                <div
+                  role="tablist"
+                  aria-label="Language view"
+                  className="inline-flex items-center gap-0.5 rounded-[9px] border border-border bg-background p-0.5"
                 >
-                  {isTranslating && languageView === "translated" ? (
-                    <Loader2
-                      size={12}
-                      className="animate-spin text-primary"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Languages
-                      size={12}
-                      strokeWidth={1.85}
-                      className={
-                        languageView === "translated"
-                          ? "text-primary"
-                          : "text-muted"
-                      }
-                      aria-hidden="true"
-                    />
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={languageView === "translated"}
+                    onClick={() => setLanguageView("translated")}
+                    className={`pressable inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                      languageView === "translated"
+                        ? "bg-surface text-foreground shadow-xs"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    {isTranslating && languageView === "translated" ? (
+                      <Loader2
+                        size={12}
+                        className="animate-spin text-primary"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Languages
+                        size={12}
+                        strokeWidth={1.85}
+                        className={
+                          languageView === "translated"
+                            ? "text-primary"
+                            : "text-muted"
+                        }
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>AI Translated</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={languageView === "original"}
+                    onClick={() => setLanguageView("original")}
+                    className={`pressable rounded-[7px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                      languageView === "original"
+                        ? "bg-surface text-foreground shadow-xs"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    Original
+                  </button>
+                </div>
+
+                {languageView === "translated" && isTranslating && (
+                  <span className="text-[12px] text-muted">
+                    Translating to English…
+                  </span>
+                )}
+                {languageView === "translated" &&
+                  !isTranslating &&
+                  showingTranslated &&
+                  providerLabel && (
+                    <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted ring-1 ring-border/70">
+                      via {providerLabel}
+                    </span>
                   )}
-                  <span>AI Translated</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={languageView === "original"}
-                  onClick={() => setLanguageView("original")}
-                  className={`pressable rounded-[7px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
-                    languageView === "original"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
-                  }`}
-                >
-                  Original
-                </button>
+                {languageView === "translated" &&
+                  !isTranslating &&
+                  translateError && (
+                    <span className="text-[12px] text-muted">
+                      {translateError}
+                    </span>
+                  )}
               </div>
             )}
           </div>
@@ -1157,24 +1204,6 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
             <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
           </a>
         </div>
-
-        {/* Translation status notice */}
-        {isForeignLanguage && languageView === "translated" && isTranslating && (
-          <p className="inline-flex items-center gap-2 text-[12.5px] text-muted">
-            <Loader2
-              size={13}
-              className="animate-spin text-primary"
-              aria-hidden="true"
-            />
-            <span>Translating {docTitle} to English…</span>
-          </p>
-        )}
-        {isForeignLanguage &&
-          languageView === "translated" &&
-          !isTranslating &&
-          translateError && (
-            <p className="text-[12.5px] text-muted">{translateError}</p>
-          )}
 
         {/* Quick-jump section pills for easy scanning */}
         {showToc && (
