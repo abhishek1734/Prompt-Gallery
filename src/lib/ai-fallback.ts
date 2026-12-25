@@ -34,13 +34,13 @@ export interface AiFallbackResponse {
 }
 
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "llama-3.1-8b-instant";
+const GROQ_MODEL = "openai/gpt-oss-20b";
 
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-const OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
+const OPENROUTER_MODEL = "openrouter/free";
 
 const COOLDOWN_MS = 15 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -242,7 +242,6 @@ async function callGemini(
             ? contents
             : [{ role: "user", parts: [{ text: systemText }] }],
         generationConfig: {
-          temperature: req.temperature ?? 0.15,
           maxOutputTokens: req.maxTokens ?? 1024,
           ...(req.jsonMode ? { responseMimeType: "application/json" } : {}),
         },
