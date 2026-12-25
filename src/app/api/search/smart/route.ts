@@ -7,27 +7,7 @@ import {
   type SkillCategory,
 } from "@/types/database";
 import { CATEGORY_SUBCATEGORIES } from "@/lib/subcategories";
-
-const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_FREE_MODEL = "llama-3.1-8b-instant";
-const MAX_SEARCH_AI_CALLS_PER_DAY = 50;
-
-let counterDay = "";
-let callsToday = 0;
-
-function getUtcDay(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function canCallGroq(): boolean {
-  if (!process.env.GROQ_API_KEY) return false;
-  const today = getUtcDay();
-  if (counterDay !== today) {
-    counterDay = today;
-    callsToday = 0;
-  }
-  return callsToday < MAX_SEARCH_AI_CALLS_PER_DAY;
-}
+import { callAiWithFallback } from "@/lib/ai-fallback";
 
 const INTENT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const INTENT_CACHE_MAX = 300;
@@ -179,47 +159,27 @@ function buildLocalIntent(query: string): SmartIntent {
 }
 
 async function expandWithGroq(query: string): Promise<SmartIntent | null> {
-  if (!canCallGroq()) return null;
-  callsToday += 1;
-
   try {
-    const res = await fetch(GROQ_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: GROQ_FREE_MODEL,
-        temperature: 0.1,
-        max_tokens: 180,
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "system",
-            content:
-              "You help search an AI skills gallery (SKILL.md prompts & workflows). " +
-              "Given a user query, return ONLY valid JSON with: " +
-              '{"categories": string[], "keywords": string[], "summary": string}. ' +
-              `Allowed categories: ${SKILL_CATEGORIES.join(", ")}. ` +
-              "Provide 4-8 concise lowercase keywords (synonyms, related tools, tasks) to match skill titles/descriptions/tags, and a short 1-sentence summary under 14 words.",
-          },
-          { role: "user", content: query.slice(0, 160) },
-        ],
-      }),
-      cache: "no-store",
+    const response = await callAiWithFallback({
+      temperature: 0.1,
+      maxTokens: 180,
+      jsonMode: true,
+      timeoutMs: 6000,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You help search an AI skills gallery (SKILL.md prompts & workflows). " +
+            "Given a user query, return ONLY valid JSON with: " +
+            '{"categories": string[], "keywords": string[], "summary": string}. ' +
+            `Allowed categories: ${SKILL_CATEGORIES.join(", ")}. ` +
+            "Provide 4-8 concise lowercase keywords (synonyms, related tools, tasks) to match skill titles/descriptions/tags, and a short 1-sentence summary under 14 words.",
+        },
+        { role: "user", content: query.slice(0, 160) },
+      ],
     });
 
-    if (res.status === 429) {
-      callsToday = MAX_SEARCH_AI_CALLS_PER_DAY;
-      return null;
-    }
-    if (!res.ok) return null;
-
-    const payload = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const raw = payload.choices?.[0]?.message?.content;
+    const raw = response?.text;
     if (!raw) return null;
 
     const parsed = JSON.parse(raw) as {

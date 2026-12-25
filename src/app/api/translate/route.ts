@@ -1,10 +1,11 @@
 import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  callAiWithFallback,
+  hasAnyAiProvider,
+} from "@/lib/ai-fallback";
 import { detectNonEnglish, type TranslatableSection } from "@/lib/translate";
 
-const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_FREE_MODEL = "llama-3.1-8b-instant";
-const MAX_TRANSLATE_REQUESTS_PER_DAY = 80;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 160;
 const MAX_SECTIONS = 14;
@@ -13,25 +14,11 @@ const MAX_BATCH_CHARS = 1800;
 
 interface CacheEntry {
   sections: TranslatableSection[];
+  provider?: string;
   expiresAt: number;
 }
 
 const translationCache = new Map<string, CacheEntry>();
-let counterDay = "";
-let callsToday = 0;
-
-function getUtcDay(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function canCallGroq(): boolean {
-  const today = getUtcDay();
-  if (counterDay !== today) {
-    counterDay = today;
-    callsToday = 0;
-  }
-  return callsToday < MAX_TRANSLATE_REQUESTS_PER_DAY;
-}
 
 function makeCacheKey(sections: TranslatableSection[]): string {
   const hash = createHash("sha256");
@@ -39,25 +26,30 @@ function makeCacheKey(sections: TranslatableSection[]): string {
   return hash.digest("hex");
 }
 
-function setCachedTranslation(key: string, sections: TranslatableSection[]) {
+function setCachedTranslation(
+  key: string,
+  sections: TranslatableSection[],
+  provider?: string
+) {
   if (translationCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = translationCache.keys().next().value;
     if (oldestKey) translationCache.delete(oldestKey);
   }
   translationCache.set(key, {
     sections,
+    provider,
     expiresAt: Date.now() + CACHE_TTL_MS,
   });
 }
 
-function getCachedTranslation(key: string): TranslatableSection[] | null {
+function getCachedTranslation(key: string): CacheEntry | null {
   const entry = translationCache.get(key);
   if (!entry) return null;
   if (Date.now() > entry.expiresAt) {
     translationCache.delete(key);
     return null;
   }
-  return entry.sections;
+  return entry;
 }
 
 interface BatchItem {
@@ -79,7 +71,6 @@ function buildBatches(items: BatchItem[]): BatchItem[][] {
     }
     current.push(item);
     currentChars += len;
-    // Always flush single large sections as their own batch
     if (len >= MAX_BATCH_CHARS) {
       batches.push(current);
       current = [];
@@ -113,7 +104,6 @@ function parseBatchOutput(
     const hStart = output.indexOf(hMarker);
     const bStart = output.indexOf(bMarker);
     if (hStart === -1 || bStart === -1 || bStart < hStart) {
-      // Fallback: if single-section batch and model omitted markers, use full text
       if (batch.length === 1 && output.trim()) {
         results.set(batch[0].index, {
           heading: batch[0].section.heading,
@@ -123,9 +113,7 @@ function parseBatchOutput(
       continue;
     }
 
-    const heading = output
-      .slice(hStart + hMarker.length, bStart)
-      .trim();
+    const heading = output.slice(hStart + hMarker.length, bStart).trim();
     const bEnd =
       i + 1 < batch.length ? output.indexOf(nextHMarker, bStart) : -1;
     const body = (
@@ -143,78 +131,42 @@ function parseBatchOutput(
   return results;
 }
 
-async function translateBatch(
-  apiKey: string,
-  batch: BatchItem[]
-): Promise<{
+async function translateBatch(batch: BatchItem[]): Promise<{
   ok: boolean;
-  status: number;
+  provider?: string;
   results: Map<number, TranslatableSection>;
 }> {
-  if (!canCallGroq()) {
-    return { ok: false, status: 429, results: new Map() };
-  }
-  callsToday += 1;
-
-  try {
-    const res = await fetch(GROQ_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+  const response = await callAiWithFallback({
+    temperature: 0.15,
+    maxTokens: 4096,
+    timeoutMs: 12000,
+    messages: [
+      {
+        role: "system",
+        content:
+          "You are a precise technical translator. Translate all non-English text into clear, natural English.\n" +
+          "Keep every marker like [[[H0]]] and [[[B0]]] EXACTLY as given, in the exact same order.\n" +
+          "Preserve all Markdown formatting (lists, bold, tables, blockquotes, links, inline code, fenced code blocks).\n" +
+          "NEVER translate URLs, file paths, repo names, CLI commands, flags, or code inside backticks/fences.\n" +
+          "Output only the translated text with its markers — no extra commentary.",
       },
-      body: JSON.stringify({
-        model: GROQ_FREE_MODEL,
-        temperature: 0.15,
-        max_tokens: 4096,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are a precise technical translator. Translate all non-English text into clear, natural English.\n" +
-              "Keep every marker like [[[H0]]] and [[[B0]]] EXACTLY as given, in the exact same order.\n" +
-              "Preserve all Markdown formatting (lists, bold, tables, blockquotes, links, inline code, fenced code blocks).\n" +
-              "NEVER translate URLs, file paths, repo names, CLI commands, flags, or code inside backticks/fences.\n" +
-              "Output only the translated text with its markers — no extra commentary.",
-          },
-          {
-            role: "user",
-            content: serializeBatch(batch),
-          },
-        ],
-      }),
-      cache: "no-store",
-    });
+      {
+        role: "user",
+        content: serializeBatch(batch),
+      },
+    ],
+  });
 
-    if (res.status === 429) {
-      callsToday = MAX_TRANSLATE_REQUESTS_PER_DAY;
-      return { ok: false, status: 429, results: new Map() };
-    }
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      console.error("[/api/translate] Groq error:", res.status, errText.slice(0, 300));
-      return { ok: false, status: res.status, results: new Map() };
-    }
-
-    const payload = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const raw = payload.choices?.[0]?.message?.content?.trim();
-    if (!raw) {
-      return { ok: false, status: 502, results: new Map() };
-    }
-
-    const parsed = parseBatchOutput(raw, batch);
-    return {
-      ok: parsed.size > 0,
-      status: parsed.size > 0 ? 200 : 502,
-      results: parsed,
-    };
-  } catch (err) {
-    console.error("[/api/translate] Request exception:", err);
-    return { ok: false, status: 502, results: new Map() };
+  if (!response?.text) {
+    return { ok: false, results: new Map() };
   }
+
+  const parsed = parseBatchOutput(response.text, batch);
+  return {
+    ok: parsed.size > 0,
+    provider: response.provider,
+    results: parsed,
+  };
 }
 
 export async function POST(request: NextRequest) {
@@ -234,7 +186,8 @@ export async function POST(request: NextRequest) {
     .map((s) => {
       const item = s as Partial<TranslatableSection>;
       return {
-        heading: typeof item.heading === "string" ? item.heading.slice(0, 180) : "",
+        heading:
+          typeof item.heading === "string" ? item.heading.slice(0, 180) : "",
         body:
           typeof item.body === "string"
             ? item.body.slice(0, MAX_SECTION_CHARS)
@@ -250,7 +203,11 @@ export async function POST(request: NextRequest) {
   const cacheKey = makeCacheKey(sanitized);
   const cached = getCachedTranslation(cacheKey);
   if (cached) {
-    return NextResponse.json({ sections: cached, cached: true });
+    return NextResponse.json({
+      sections: cached.sections,
+      provider: cached.provider,
+      cached: true,
+    });
   }
 
   // Only translate sections that actually contain non-English script
@@ -265,56 +222,46 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ sections: sanitized, cached: false });
   }
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
+  if (!hasAnyAiProvider()) {
     return NextResponse.json(
-      { error: "Translation service is not configured." },
+      { error: "Translation service is temporarily unavailable. Showing original text." },
       { status: 503 }
-    );
-  }
-
-  if (!canCallGroq()) {
-    return NextResponse.json(
-      { error: "Daily free translation limit reached. Showing original text." },
-      { status: 429 }
     );
   }
 
   const batches = buildBatches(toTranslate);
   const translatedSections = sanitized.map((s) => ({ ...s }));
   let anySucceeded = false;
-  let rateLimited = false;
+  let lastProvider: string | undefined;
 
-  // Run batches in small groups of 2 to stay gentle on Groq free-tier TPM
   for (let i = 0; i < batches.length; i += 2) {
     const group = batches.slice(i, i + 2);
     const groupResults = await Promise.all(
-      group.map((batch) => translateBatch(apiKey, batch))
+      group.map((batch) => translateBatch(batch))
     );
 
     for (const res of groupResults) {
-      if (res.status === 429) rateLimited = true;
       if (res.ok) {
         anySucceeded = true;
+        lastProvider = res.provider ?? lastProvider;
         for (const [idx, translated] of res.results.entries()) {
           translatedSections[idx] = translated;
         }
       }
     }
-    if (rateLimited) break;
   }
 
   if (!anySucceeded) {
     return NextResponse.json(
-      {
-        error: rateLimited
-          ? "Translation rate limit reached. Showing original text."
-          : "Could not translate right now. Showing original text.",
-      },
-      { status: rateLimited ? 429 : 502 }
+      { error: "Could not translate right now. Showing original text." },
+      { status: 502 }
     );
   }
 
-  setCachedTranslation(cacheKey, translatedSections);
-  return NextResponse.json({ sections: translatedSections, cached: false });
+  setCachedTranslation(cacheKey, translatedSections, lastProvider);
+  return NextResponse.json({
+    sections: translatedSections,
+    provider: lastProvider,
+    cached: false,
+  });
 }
