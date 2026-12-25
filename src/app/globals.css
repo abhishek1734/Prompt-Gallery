@@ -101,6 +101,14 @@
   --color-chip-active-bg: var(--chip-active-bg);
   --color-chip-active-fg: var(--chip-active-fg);
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
 }
 
 html,

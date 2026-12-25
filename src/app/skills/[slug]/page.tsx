@@ -249,7 +249,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
 
   return (
     <PageShell activeCategory={skill.category} activePage="detail">
-      <div className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8 lg:pr-16">
+      <div className="px-4 py-6 sm:px-6 lg:py-8 lg:pl-[30px] lg:pr-16">
         <Link
           href="/"
           className="pressable inline-flex items-center gap-1 rounded-full text-[13px] font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -258,8 +258,8 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
           <span>Back to gallery</span>
         </Link>
 
-        {/* Original gap between center content and slightly narrower right details sidebar */}
-        <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Exact 30px gap between center content and right details sidebar (matching left padding) */}
+        <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_314px] lg:gap-[30px] xl:grid-cols-[minmax(0,1fr)_330px]">
           {/* Center content LEFT */}
           <FadeIn className="order-2 space-y-8 lg:order-1">
             {/* Preview frame */}
