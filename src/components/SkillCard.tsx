@@ -184,7 +184,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
           )}
         </Link>
 
-        {/* Round creator profile image + skill name (shown on hover) at bottom-left */}
+        {/* Round creator profile image + creator username (shown on hover) at bottom-left */}
         <div
           className={`pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex items-center gap-2 ${
             cardAgents.length > 0
@@ -211,7 +211,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
             )}
           </div>
           <span className="min-w-0 truncate rounded-full bg-background/90 px-2.5 py-1 text-[12px] font-medium text-foreground opacity-0 shadow-xs ring-1 ring-white/20 backdrop-blur-xs transition-all duration-200 -translate-x-1 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100">
-            {skill.title}
+            {creator.label}
           </span>
         </div>
 
