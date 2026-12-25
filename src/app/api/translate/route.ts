@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   callAiWithFallback,
   getAiProvidersStatus,
+  getNextCooldownRemainingMs,
   hasAnyAiProvider,
 } from "@/lib/ai-fallback";
 import { detectNonEnglish, type TranslatableSection } from "@/lib/translate";
@@ -224,12 +225,27 @@ export async function POST(request: NextRequest) {
   }
 
   if (!hasAnyAiProvider()) {
+    const cooldownMs = getNextCooldownRemainingMs();
+    const retryAfterSeconds = Math.ceil(cooldownMs / 1000);
+    const providers = getAiProvidersStatus();
+    const anyConfigured = providers.some((p) => p.configured);
+    const message = !anyConfigured
+      ? "No AI keys configured yet. Showing original text."
+      : retryAfterSeconds > 0
+        ? `Free AI rate limit reached — cooling down (${retryAfterSeconds}s left). Showing original text.`
+        : "Daily free AI limit reached across all providers. Resets at 00:00 UTC.";
     return NextResponse.json(
       {
-        error: "Translation service is temporarily unavailable. Showing original text.",
-        providers: getAiProvidersStatus(),
+        error: message,
+        reason: !anyConfigured
+          ? "unconfigured"
+          : retryAfterSeconds > 0
+            ? "cooldown"
+            : "daily_limit",
+        ...(retryAfterSeconds > 0 ? { retryAfterSeconds } : {}),
+        providers,
       },
-      { status: 503 }
+      { status: retryAfterSeconds > 0 ? 429 : 503 }
     );
   }
 
@@ -250,12 +266,19 @@ export async function POST(request: NextRequest) {
   }
 
   if (!anySucceeded) {
+    const cooldownMs = getNextCooldownRemainingMs();
+    const retryAfterSeconds = Math.ceil(cooldownMs / 1000);
     return NextResponse.json(
       {
-        error: "Could not translate right now. Showing original text.",
+        error:
+          retryAfterSeconds > 0
+            ? `Free AI rate limit reached — cooling down (${retryAfterSeconds}s left). Showing original text.`
+            : "All free AI providers failed to respond. Showing original text.",
+        reason: retryAfterSeconds > 0 ? "cooldown" : "provider_error",
+        ...(retryAfterSeconds > 0 ? { retryAfterSeconds } : {}),
         providers: getAiProvidersStatus(),
       },
-      { status: 502 }
+      { status: retryAfterSeconds > 0 ? 429 : 502 }
     );
   }
 

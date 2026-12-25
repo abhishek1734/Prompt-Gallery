@@ -119,17 +119,40 @@ export function hasAnyAiProvider(): boolean {
   );
 }
 
+export function getNextCooldownRemainingMs(): number {
+  const now = Date.now();
+  const configured = (["groq", "gemini", "openrouter"] as AiProviderId[]).filter(
+    (id) => Boolean(getApiKey(id))
+  );
+  if (configured.length === 0) return 0;
+
+  let minRemaining = Number.POSITIVE_INFINITY;
+  for (const id of configured) {
+    const st = providerStates[id];
+    const remaining = st.cooldownUntil - now;
+    if (remaining <= 0) {
+      // Provider is not cooling down (might be daily-capped)
+      return 0;
+    }
+    if (remaining < minRemaining) minRemaining = remaining;
+  }
+
+  return Number.isFinite(minRemaining) ? Math.max(0, minRemaining) : 0;
+}
+
 export function getAiProvidersStatus() {
   const today = getUtcDay();
   const now = Date.now();
   return (["groq", "gemini", "openrouter"] as AiProviderId[]).map((id) => {
     const st = providerStates[id];
+    const remaining = Math.max(0, st.cooldownUntil - now);
     return {
       provider: id,
       configured: Boolean(getApiKey(id)),
       usedToday: st.day === today ? st.calls : 0,
       dailyLimit: st.dailyLimit,
-      coolingDown: now < st.cooldownUntil,
+      coolingDown: remaining > 0,
+      cooldownRemainingMs: remaining,
       lastStatus: st.lastStatus,
       lastError: st.lastError,
     };

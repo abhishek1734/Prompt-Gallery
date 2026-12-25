@@ -935,6 +935,10 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
   const [translateErrorByTab, setTranslateErrorByTab] = useState<
     Partial<Record<"skill" | "readme", string>>
   >({});
+  const [cooldownEndsAtByTab, setCooldownEndsAtByTab] = useState<
+    Partial<Record<"skill" | "readme", number>>
+  >({});
+  const [cooldownSecondsLeft, setCooldownSecondsLeft] = useState<number>(0);
 
   const showingSkill = hasSkill && (activeTab === "skill" || !hasReadme);
   const currentTabKey: "skill" | "readme" = showingSkill ? "skill" : "readme";
@@ -952,6 +956,7 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
   const translatedSections = translatedByTab[currentTabKey];
   const translateProvider = providerByTab[currentTabKey];
   const translateError = translateErrorByTab[currentTabKey];
+  const cooldownEndsAt = cooldownEndsAtByTab[currentTabKey];
   const isTranslating = translatingTab === currentTabKey;
 
   const providerLabel = (() => {
@@ -967,10 +972,43 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
     }
   })();
 
+  // Live 1s countdown when free AI providers are in cooldown; auto-retry at 0s
+  useEffect(() => {
+    if (!cooldownEndsAt) return;
+
+    const tabKey = currentTabKey;
+    const tick = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((cooldownEndsAt - Date.now()) / 1000)
+      );
+      setCooldownSecondsLeft(remaining);
+      if (remaining === 0) {
+        setCooldownEndsAtByTab((prev) => {
+          const next = { ...prev };
+          delete next[tabKey];
+          return next;
+        });
+        setTranslateErrorByTab((prev) => {
+          const next = { ...prev };
+          delete next[tabKey];
+          return next;
+        });
+      }
+    };
+
+    const initialTimer = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(id);
+    };
+  }, [cooldownEndsAt, currentTabKey]);
+
   useEffect(() => {
     if (!isForeignLanguage) return;
     if (languageView !== "translated") return;
-    if (translatedSections || translateError) return;
+    if (translatedSections || translateError || cooldownEndsAt) return;
     if (originalSections.length === 0) return;
 
     const controller = new AbortController();
@@ -989,18 +1027,30 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
           sections?: TranslatableSection[];
           provider?: string;
           error?: string;
+          retryAfterSeconds?: number;
         } | null;
 
         if (!res.ok || !data?.sections || data.sections.length === 0) {
+          if (data?.retryAfterSeconds && data.retryAfterSeconds > 0) {
+            setCooldownEndsAtByTab((prev) => ({
+              ...prev,
+              [tabKey]: Date.now() + data.retryAfterSeconds! * 1000,
+            }));
+          }
           setTranslateErrorByTab((prev) => ({
             ...prev,
             [tabKey]:
               data?.error ||
-              "Could not translate right now. Showing original text.",
+              "All free AI providers failed to respond. Showing original text.",
           }));
           return;
         }
 
+        setCooldownEndsAtByTab((prev) => {
+          const next = { ...prev };
+          delete next[tabKey];
+          return next;
+        });
         setTranslatedByTab((prev) => ({
           ...prev,
           [tabKey]: data.sections,
@@ -1015,7 +1065,7 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
         if ((err as Error).name !== "AbortError") {
           setTranslateErrorByTab((prev) => ({
             ...prev,
-            [tabKey]: "Translation failed. Showing original text.",
+            [tabKey]: "Network error while translating. Showing original text.",
           }));
         }
       } finally {
@@ -1034,6 +1084,7 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
     originalSections,
     translatedSections,
     translateError,
+    cooldownEndsAt,
   ]);
 
   if (!hasSkill && !hasReadme) return null;
@@ -1183,11 +1234,32 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
                   )}
                 {languageView === "translated" &&
                   !isTranslating &&
-                  translateError && (
-                    <span className="text-[12px] text-muted">
-                      {translateError}
+                  translateError &&
+                  (cooldownEndsAt && cooldownSecondsLeft > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5 text-[11.5px] font-medium text-muted ring-1 ring-border/70">
+                      <span>AI cooling down — retrying in</span>
+                      <span className="font-semibold tabular-nums text-foreground">
+                        {cooldownSecondsLeft}s
+                      </span>
                     </span>
-                  )}
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-[12px] text-muted">
+                      <span>{translateError}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTranslateErrorByTab((prev) => {
+                            const next = { ...prev };
+                            delete next[currentTabKey];
+                            return next;
+                          });
+                        }}
+                        className="font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                      >
+                        Retry
+                      </button>
+                    </span>
+                  ))}
               </div>
             )}
           </div>
