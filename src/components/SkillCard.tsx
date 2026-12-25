@@ -17,14 +17,9 @@ interface SkillCardProps {
   onNotice?: (message: string) => void;
 }
 
-function getCardAspectClass(slug: string): string {
-  // Subtle deterministic variation keeps masonry rhythm across cards
-  let hash = 0;
-  for (let i = 0; i < slug.length; i++) {
-    hash = (hash * 31 + slug.charCodeAt(i)) | 0;
-  }
-  const variants = ["aspect-[4/3]", "aspect-[5/4]", "aspect-[16/11]", "aspect-[4/4.2]"];
-  return variants[Math.abs(hash) % variants.length];
+function getCardAspectClass(): string {
+  // Uniform non-square rectangular card proportion across the gallery
+  return "aspect-[16/10]";
 }
 
 function getCreatorMeta(skill: SkillWithAuthor): {
@@ -148,7 +143,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
       className="skill-card group mb-3 break-inside-avoid"
     >
       <div
-        className={`relative overflow-hidden rounded-[12px] border border-border/50 bg-surface ${getCardAspectClass(skill.slug)}`}
+        className={`relative overflow-hidden rounded-[12px] border border-border/50 bg-surface ${getCardAspectClass()}`}
       >
         <Link
           href={`/skills/${skill.slug}`}

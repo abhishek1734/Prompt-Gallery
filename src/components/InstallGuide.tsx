@@ -11,10 +11,11 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import type { GitHubInstallGuide } from "@/lib/github-guide";
+import type { GitHubInstallGuide, SkillMarkdownDoc } from "@/lib/github-guide";
 
 interface InstallGuideProps {
-  guide: GitHubInstallGuide;
+  guide?: GitHubInstallGuide | null;
+  skillDoc?: SkillMarkdownDoc | null;
 }
 
 function slugifyHeading(heading: string, index: number): string {
@@ -906,8 +907,21 @@ function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
   return blocks;
 }
 
-export function InstallGuide({ guide }: InstallGuideProps) {
-  const showToc = guide.sections.length >= 3;
+export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
+  const hasSkill = Boolean(skillDoc && skillDoc.sections.length > 0);
+  const hasReadme = Boolean(guide && guide.sections.length > 0);
+  const [activeTab, setActiveTab] = useState<"skill" | "readme">(
+    hasSkill ? "skill" : "readme"
+  );
+
+  if (!hasSkill && !hasReadme) return null;
+
+  const showingSkill = hasSkill && (activeTab === "skill" || !hasReadme);
+  const sections = showingSkill ? skillDoc!.sections : guide!.sections;
+  const sourceUrl = showingSkill ? skillDoc!.fileUrl : guide!.readmeUrl;
+  const repoLabel = showingSkill ? skillDoc!.repo : guide!.repo;
+  const docTitle = showingSkill ? "SKILL.md" : "README";
+  const showToc = sections.length >= 3;
 
   return (
     <section
@@ -915,33 +929,76 @@ export function InstallGuide({ guide }: InstallGuideProps) {
       className="space-y-5 rounded-[14px] border border-border bg-surface/40 p-5 sm:p-6"
     >
       <div className="space-y-3 border-b border-border/70 pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <BookOpen
               size={16}
               strokeWidth={1.75}
               className="text-primary"
               aria-hidden="true"
             />
-            <h2
-              id="install-guide-heading"
-              className="text-[16px] font-semibold text-foreground"
-            >
-              README
-            </h2>
-            {guide.source === "ai_summary" && (
+            {hasSkill && hasReadme ? (
+              <div
+                role="tablist"
+                aria-label="Document view"
+                className="inline-flex items-center gap-0.5 rounded-[9px] border border-border bg-background p-0.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={showingSkill}
+                  onClick={() => setActiveTab("skill")}
+                  className={`pressable rounded-[7px] px-2.5 py-1 text-[12.5px] font-semibold transition-colors ${
+                    showingSkill
+                      ? "bg-surface text-foreground shadow-xs"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  SKILL.md
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showingSkill}
+                  onClick={() => setActiveTab("readme")}
+                  className={`pressable rounded-[7px] px-2.5 py-1 text-[12.5px] font-semibold transition-colors ${
+                    !showingSkill
+                      ? "bg-surface text-foreground shadow-xs"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  README
+                </button>
+              </div>
+            ) : (
+              <h2
+                id="install-guide-heading"
+                className="text-[16px] font-semibold text-foreground"
+              >
+                {docTitle}
+              </h2>
+            )}
+            {hasSkill && hasReadme && (
+              <h2 id="install-guide-heading" className="sr-only">
+                {docTitle}
+              </h2>
+            )}
+            {!showingSkill && guide?.source === "ai_summary" && (
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                 AI summary of README
               </span>
             )}
           </div>
+
           <a
-            href={guide.readmeUrl}
+            href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[12.5px] font-medium text-muted underline decoration-border underline-offset-4 hover:text-foreground"
           >
-            <span>View on GitHub ({guide.repo})</span>
+            <span>
+              View {docTitle} on GitHub ({repoLabel})
+            </span>
             <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
           </a>
         </div>
@@ -949,12 +1006,12 @@ export function InstallGuide({ guide }: InstallGuideProps) {
         {/* Quick-jump section pills for easy scanning */}
         {showToc && (
           <nav
-            aria-label="README sections"
+            aria-label={`${docTitle} sections`}
             className="flex flex-wrap gap-1.5"
           >
-            {guide.sections.map((section, idx) => (
+            {sections.map((section, idx) => (
               <a
-                key={section.heading}
+                key={`${activeTab}-${section.heading}`}
                 href={`#${slugifyHeading(section.heading, idx)}`}
                 className="pressable rounded-full border border-border bg-background px-2.5 py-1 text-[12px] font-medium text-muted transition-colors hover:border-foreground/25 hover:text-foreground"
               >
@@ -966,14 +1023,14 @@ export function InstallGuide({ guide }: InstallGuideProps) {
       </div>
 
       <div className="divide-y divide-border/60">
-        {guide.sections.map((section, idx) => (
+        {sections.map((section, idx) => (
           <section
-            key={section.heading}
+            key={`${activeTab}-${section.heading}`}
             id={slugifyHeading(section.heading, idx)}
             className={`scroll-mt-20 space-y-3 ${
               idx === 0
                 ? "pb-5"
-                : idx === guide.sections.length - 1
+                : idx === sections.length - 1
                   ? "pt-5"
                   : "py-5"
             }`}
@@ -982,7 +1039,7 @@ export function InstallGuide({ guide }: InstallGuideProps) {
               {section.heading}
             </h3>
             <div className="space-y-3">
-              {renderSectionBody(section.body, guide.readmeUrl)}
+              {renderSectionBody(section.body, sourceUrl)}
             </div>
           </section>
         ))}

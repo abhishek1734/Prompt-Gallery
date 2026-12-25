@@ -626,3 +626,353 @@ export async function getGitHubInstallGuide(
     coverImageUrl,
   };
 }
+
+export interface GitHubRepoStats {
+  stars: number | null;
+  forks: number | null;
+  lastCommit: string | null;
+  contributorsCount: number | null;
+  authorLogin: string | null;
+  authorName: string | null;
+  authorAvatar: string | null;
+}
+
+/**
+ * Fetches live repository stats mirroring agenticskills.io's methodology:
+ * stars & forks from the repo API, and per-path last commit + recent unique
+ * contributor logins from the commits API when skillPath is known.
+ */
+export async function getGitHubRepoStats(
+  sourceRepo: string | null | undefined,
+  skillPath?: string | null
+): Promise<GitHubRepoStats | null> {
+  "use cache";
+  cacheLife("hours");
+
+  if (!isSafeRepo(sourceRepo)) return null;
+  const repo = sourceRepo.trim();
+
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "SkillsGallery/1.0",
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  let stars: number | null = null;
+  let forks: number | null = null;
+  let lastCommit: string | null = null;
+  let contributorsCount: number | null = null;
+  let authorLogin: string | null = repo.split("/")[0] || null;
+  let authorName: string | null = null;
+  let authorAvatar: string | null = null;
+
+  const cleanPath = (skillPath ?? "")
+    .trim()
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/\/SKILL\.md$/i, "");
+  const commitsUrl = cleanPath
+    ? `https://api.github.com/repos/${repo}/commits?path=${encodeURIComponent(cleanPath)}&per_page=100`
+    : `https://api.github.com/repos/${repo}/commits?per_page=100`;
+
+  const [repoRes, commitsRes] = await Promise.all([
+    fetch(`https://api.github.com/repos/${repo}`, { headers }).catch(() => null),
+    fetch(commitsUrl, { headers }).catch(() => null),
+  ]);
+
+  if (repoRes?.ok) {
+    const data = (await repoRes.json().catch(() => null)) as {
+      stargazers_count?: number;
+      forks_count?: number;
+      pushed_at?: string | null;
+      owner?: { login?: string; avatar_url?: string } | null;
+    } | null;
+    if (data) {
+      if (typeof data.stargazers_count === "number") stars = data.stargazers_count;
+      if (typeof data.forks_count === "number") forks = data.forks_count;
+      if (data.pushed_at) lastCommit = data.pushed_at;
+      if (data.owner?.login) authorLogin = data.owner.login;
+      if (data.owner?.avatar_url) authorAvatar = data.owner.avatar_url;
+    }
+  }
+
+  if (commitsRes?.ok) {
+    const commits = (await commitsRes.json().catch(() => null)) as
+      | Array<{
+          author?: { login?: string | null } | null;
+          commit?: { author?: { name?: string | null; date?: string | null } | null };
+        }>
+      | null;
+    if (Array.isArray(commits) && commits.length > 0) {
+      const latestDate = commits[0]?.commit?.author?.date;
+      if (latestDate) lastCommit = latestDate;
+      const uniqueAuthors = new Set<string>();
+      for (const c of commits) {
+        const key = c.author?.login || c.commit?.author?.name;
+        if (key) uniqueAuthors.add(key.toLowerCase());
+      }
+      if (uniqueAuthors.size > 0) contributorsCount = uniqueAuthors.size;
+    }
+  }
+
+  // Optional display name from GitHub user/org profile
+  if (authorLogin) {
+    try {
+      const userRes = await fetch(
+        `https://api.github.com/users/${encodeURIComponent(authorLogin)}`,
+        { headers }
+      );
+      if (userRes.ok) {
+        const u = (await userRes.json()) as {
+          name?: string | null;
+          avatar_url?: string | null;
+        };
+        if (u.name?.trim()) authorName = u.name.trim();
+        if (!authorAvatar && u.avatar_url) authorAvatar = u.avatar_url;
+      }
+    } catch {
+      // ignore profile lookup errors
+    }
+  }
+
+  return {
+    stars,
+    forks,
+    lastCommit,
+    contributorsCount,
+    authorLogin,
+    authorName,
+    authorAvatar,
+  };
+}
+
+export interface SkillMarkdownDoc {
+  repo: string;
+  skillName: string;
+  fileUrl: string;
+  rawMarkdown: string;
+  bodyMarkdown: string;
+  frontmatterDescription: string | null;
+  sections: GitHubGuideSection[];
+  whenToUse: string[];
+  whenNotToUse: string[];
+}
+
+function parseFrontmatter(md: string): {
+  name: string | null;
+  description: string | null;
+  body: string;
+} {
+  const normalized = md.replace(/\r\n/g, "\n");
+  const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+  if (!match) {
+    return { name: null, description: null, body: normalized };
+  }
+  const fm = match[1];
+  const nameMatch = fm.match(/^name:\s*(.+)$/m);
+  const descMatch = fm.match(/^description:\s*(.+)$/m);
+  const cleanVal = (v: string | undefined) => {
+    const t = v?.trim().replace(/^["']|["']$/g, "");
+    return t && t !== "|" && t !== ">" ? t : null;
+  };
+  return {
+    name: cleanVal(nameMatch?.[1]),
+    description: cleanVal(descMatch?.[1]),
+    body: normalized.slice(match[0].length),
+  };
+}
+
+function extractBullets(block: string): string[] {
+  const items: string[] = [];
+  for (const raw of block.split("\n")) {
+    const t = raw.trim();
+    const m = t.match(/^[-*+]\s+(.+)$/) || t.match(/^\d+\.\s+(.+)$/);
+    if (m?.[1]) {
+      const cleaned = m[1].replace(/\*\*([^*]+)\*\*/g, "$1").trim();
+      if (cleaned.length > 4) items.push(cleaned);
+    }
+  }
+  return items.slice(0, 6);
+}
+
+const WHEN_TO_USE_RE =
+  /\b(when\s+to\s+use|use\s+this\s+skill\s+when|use\s+when|good\s+for|best\s+for|ideal\s+for)\b/i;
+const WHEN_NOT_TO_USE_RE =
+  /\b(when\s+not\s+to\s+use|do\s+not\s+use|don'?t\s+use|not\s+for|out\s+of\s+scope|avoid\s+when|skip\s+when)\b/i;
+
+function extractUsageGuidance(sections: GitHubGuideSection[]): {
+  whenToUse: string[];
+  whenNotToUse: string[];
+} {
+  let whenToUse: string[] = [];
+  let whenNotToUse: string[] = [];
+
+  for (const sec of sections) {
+    if (whenToUse.length === 0 && WHEN_TO_USE_RE.test(sec.heading)) {
+      const bullets = extractBullets(sec.body);
+      if (bullets.length > 0) whenToUse = bullets;
+    }
+    if (whenNotToUse.length === 0 && WHEN_NOT_TO_USE_RE.test(sec.heading)) {
+      const bullets = extractBullets(sec.body);
+      if (bullets.length > 0) whenNotToUse = bullets;
+    }
+  }
+
+  return { whenToUse, whenNotToUse };
+}
+
+function deriveShortSlug(repo: string, slug: string): string {
+  const repoPrefix = repo.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-";
+  return slug.toLowerCase().startsWith(repoPrefix)
+    ? slug.slice(repoPrefix.length)
+    : slug;
+}
+
+/**
+ * Fetches and parses a skill's real SKILL.md directly from GitHub
+ * (cached hourly), mirroring how agenticskills.io and skills.sh index content.
+ */
+export async function getSkillMarkdownContent(
+  sourceRepo: string | null | undefined,
+  skillPath: string | null | undefined,
+  slug: string
+): Promise<SkillMarkdownDoc | null> {
+  "use cache";
+  cacheLife("hours");
+
+  if (!isSafeRepo(sourceRepo)) return null;
+  const repo = sourceRepo.trim();
+  const shortSlug = deriveShortSlug(repo, slug);
+
+  const candidates: string[] = [];
+  const addPath = (p: string | null | undefined) => {
+    const clean = (p ?? "").trim().replace(/^\/+|\/+$/g, "");
+    if (!clean || clean.includes("..")) return;
+    if (!candidates.includes(clean)) candidates.push(clean);
+  };
+
+  if (skillPath) {
+    const clean = skillPath.trim().replace(/^\/+|\/+$/g, "");
+    if (/\.md$/i.test(clean)) {
+      addPath(clean);
+    } else {
+      addPath(`${clean}/SKILL.md`);
+      addPath(`${clean}/skill.md`);
+    }
+  }
+
+  for (const name of Array.from(new Set([shortSlug, slug]))) {
+    if (!name) continue;
+    addPath(`skills/${name}/SKILL.md`);
+    addPath(`${name}/SKILL.md`);
+    addPath(`.claude/skills/${name}/SKILL.md`);
+  }
+  addPath("SKILL.md");
+  addPath("skill.md");
+
+  const apiHeaders: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "SkillsGallery/1.0",
+  };
+  const rawHeaders: Record<string, string> = {
+    Accept: "text/plain",
+    "User-Agent": "SkillsGallery/1.0",
+  };
+  if (process.env.GITHUB_TOKEN) {
+    apiHeaders.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    rawHeaders.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  let matchedBranch = "main";
+  let matchedPath: string | null = null;
+  let rawMarkdown: string | null = null;
+
+  for (const branch of ["main", "master"]) {
+    for (const p of candidates) {
+      try {
+        const res = await fetch(
+          `https://raw.githubusercontent.com/${repo}/${branch}/${p}`,
+          { headers: rawHeaders }
+        );
+        if (res.ok) {
+          const text = await res.text();
+          if (text.trim().length > 0) {
+            matchedBranch = branch;
+            matchedPath = p;
+            rawMarkdown = text;
+            break;
+          }
+        }
+      } catch {
+        // try next
+      }
+    }
+    if (rawMarkdown) break;
+
+    // Fallback: locate SKILL.md via GitHub recursive tree API
+    try {
+      const treeRes = await fetch(
+        `https://api.github.com/repos/${repo}/git/trees/${branch}?recursive=1`,
+        { headers: apiHeaders }
+      );
+      if (treeRes.ok) {
+        const treeData = (await treeRes.json()) as {
+          tree?: { path?: string; type?: string }[];
+        };
+        const files = (treeData.tree ?? [])
+          .filter(
+            (n) => n.type === "blob" && n.path && /(?:^|\/)SKILL\.md$/i.test(n.path)
+          )
+          .map((n) => n.path as string);
+
+        let chosen: string | undefined;
+        if (files.length === 1) {
+          chosen = files[0];
+        } else if (files.length > 1) {
+          chosen =
+            files.find((fp) => {
+              const folder = fp.split("/").slice(-2, -1)[0]?.toLowerCase() ?? "";
+              return folder === shortSlug.toLowerCase() || folder === slug.toLowerCase();
+            }) || files.find((fp) => fp.toLowerCase().includes(shortSlug.toLowerCase()));
+        }
+
+        if (chosen) {
+          const res = await fetch(
+            `https://raw.githubusercontent.com/${repo}/${branch}/${chosen}`,
+            { headers: rawHeaders }
+          );
+          if (res.ok) {
+            const text = await res.text();
+            if (text.trim().length > 0) {
+              matchedBranch = branch;
+              matchedPath = chosen;
+              rawMarkdown = text;
+              break;
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore tree failure
+    }
+  }
+
+  if (!rawMarkdown || !matchedPath) return null;
+
+  const { name, description, body } = parseFrontmatter(rawMarkdown);
+  const sections = extractGuideSections(body);
+  const { whenToUse, whenNotToUse } = extractUsageGuidance(sections);
+
+  return {
+    repo,
+    skillName: name || shortSlug,
+    fileUrl: `https://github.com/${repo}/blob/${matchedBranch}/${matchedPath}`,
+    rawMarkdown,
+    bodyMarkdown: body.trim(),
+    frontmatterDescription: description,
+    sections,
+    whenToUse,
+    whenNotToUse,
+  };
+}
