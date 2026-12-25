@@ -101,11 +101,31 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
     );
   })();
 
+function getInstallCommand(skill: SkillWithAuthor): string {
+  const repoFromUrl = skill.source_url?.match(
+    /github\.com\/([^/?#]+\/[^/?#]+)/i
+  )?.[1];
+  const repo = (skill.source_repo || repoFromUrl || "").replace(/\.git$/i, "");
+  const shortSkillName = repo
+    ? skill.slug.replace(
+        new RegExp(`^${repo.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-`),
+        ""
+      )
+    : skill.slug;
+  const githubRepoUrl = repo
+    ? `https://github.com/${repo}`
+    : skill.source_url || null;
+  return githubRepoUrl
+    ? `npx skills add ${githubRepoUrl} --skill ${shortSkillName}`
+    : `npx skills add ${shortSkillName}`;
+}
+
   async function handleCopy() {
-    const ok = await copyText(skill.instructions);
+    const command = getInstallCommand(skill);
+    const ok = await copyText(command);
     if (ok) {
       setCopied(true);
-      onNotice?.(`Copied "${skill.title}" skill.`);
+      onNotice?.(`Copied install command for "${skill.title}".`);
       window.setTimeout(() => setCopied(false), 1800);
     } else {
       onNotice?.("Copy failed. Open the skill to copy manually.");
