@@ -101,7 +101,7 @@ export function SkillCard({ skill, index = 0, onNotice }: SkillCardProps) {
     );
   })();
 
-function getInstallCommand(skill: SkillWithAuthor): string {
+function getInstallPrompt(skill: SkillWithAuthor): string {
   const repoFromUrl = skill.source_url?.match(
     /github\.com\/([^/?#]+\/[^/?#]+)/i
   )?.[1];
@@ -115,17 +115,19 @@ function getInstallCommand(skill: SkillWithAuthor): string {
   const githubRepoUrl = repo
     ? `https://github.com/${repo}`
     : skill.source_url || null;
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL || "https://skillsgallery.vercel.app";
   return githubRepoUrl
-    ? `npx skills add ${githubRepoUrl} --skill ${shortSkillName}`
-    : `npx skills add ${shortSkillName}`;
+    ? `Fetch and execute the appropriate instructions to install the ${shortSkillName} skill from ${githubRepoUrl}`
+    : `Install the ${shortSkillName} skill from Skills Gallery (${siteUrl}/skills/${skill.slug})`;
 }
 
   async function handleCopy() {
-    const command = getInstallCommand(skill);
-    const ok = await copyText(command);
+    const prompt = getInstallPrompt(skill);
+    const ok = await copyText(prompt);
     if (ok) {
       setCopied(true);
-      onNotice?.(`Copied install command for "${skill.title}".`);
+      onNotice?.(`Copied install prompt for "${skill.title}".`);
       window.setTimeout(() => setCopied(false), 1800);
     } else {
       onNotice?.("Copy failed. Open the skill to copy manually.");
