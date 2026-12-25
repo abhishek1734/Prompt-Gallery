@@ -23,7 +23,7 @@ export interface CachedGuideOptions {
 }
 
 const RELEVANT_HEADING_RE =
-  /\b(install|installation|setup|quick\s*start|getting\s*started|how\s*to\s*use|usage|requirements|prerequisites)\b/i;
+  /\b(install|installation|setup|quick\s*start|getting\s*started|how\s*to\s*use|usage|requirements|prerequisites|layout|structure|commands|examples|docs|documentation)\b/i;
 
 function isSafeRepo(repo: string | null | undefined): repo is string {
   if (!repo) return false;
@@ -292,7 +292,9 @@ function extractGuideSections(markdown: string): GitHubGuideSection[] {
           continue;
         }
 
-        if (level <= currentLevel) {
+        // Only keep nested subheadings inside a relevant section; otherwise
+        // any new heading (e.g. ## Install under # RepoName) starts fresh.
+        if (level <= currentLevel || !RELEVANT_HEADING_RE.test(currentHeading)) {
           flush();
           currentHeading = text;
           currentLevel = level;
@@ -308,7 +310,7 @@ function extractGuideSections(markdown: string): GitHubGuideSection[] {
   }
 
   flush();
-  return sections.slice(0, 4);
+  return sections.slice(0, 6);
 }
 
 function extractFallbackSections(readmeText: string): GitHubGuideSection[] {

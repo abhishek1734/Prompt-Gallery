@@ -26,7 +26,7 @@ function CopySnippetButton({ text }: { text: string }) {
       type="button"
       onClick={() => void handleCopy()}
       aria-label="Copy command"
-      className="pressable inline-flex items-center gap-1 rounded-[6px] border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted hover:text-foreground"
+      className="pressable inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted hover:text-foreground"
     >
       {copied ? (
         <>
@@ -43,12 +43,28 @@ function CopySnippetButton({ text }: { text: string }) {
   );
 }
 
-function isSafeHttpUrl(url: string): boolean {
+function resolveDocUrl(rawUrl: string, readmeUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith("#")) return null;
+
   try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+    return null;
   } catch {
-    return false;
+    // Resolve relative GitHub README links (e.g. cli-install.md, docs/setup.md)
+    try {
+      const base = new URL(readmeUrl);
+      const resolved = new URL(trimmed, base);
+      if (resolved.protocol === "https:" || resolved.protocol === "http:") {
+        return resolved.toString();
+      }
+    } catch {
+      // ignore
+    }
+    return null;
   }
 }
 
@@ -64,18 +80,25 @@ function stripHtmlTags(raw: string): string {
 }
 
 /**
- * Parses inline markdown (`code`, **bold**, [label](url)) and simple <b>/<strong>
- * tags into safe React JSX nodes with zero raw HTML injection.
+ * Parses inline markdown (`code`, **bold**, [label](url), bare https URLs) and
+ * simple HTML tags (<b>, <strong>, <a>) into safe React JSX with zero raw HTML injection.
  */
-function renderInline(input: string): ReactNode[] {
-  // Normalize simple inline HTML bold tags to markdown **bold**
+function renderInline(input: string, readmeUrl: string): ReactNode[] {
   const normalized = input
+    // Safely convert inline HTML <a href="...">label</a> to markdown links
+    .replace(
+      /<a\s+[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      (_m, href: string, label: string) => `[${stripHtmlTags(label)}](${href})`
+    )
     .replace(/<\/?(?:b|strong)>/gi, "**")
     .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<\/?(?:p|div|span|details|summary|em|i|code|kbd|sup|sub|small)(?:\s+[^>]*)?>/gi, "");
+    .replace(
+      /<\/?(?:p|div|span|details|summary|em|i|code|kbd|sup|sub|small)(?:\s+[^>]*)?>/gi,
+      ""
+    );
 
   const tokenRe =
-    /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g;
+    /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s)<>]+)/g;
 
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
@@ -93,7 +116,7 @@ function renderInline(input: string): ReactNode[] {
       nodes.push(
         <code
           key={key++}
-          className="rounded-[5px] border border-border/70 bg-background px-1.5 py-0.5 font-mono text-[12px] text-foreground"
+          className="rounded-[5px] border border-border/80 bg-surface px-1.5 py-0.5 font-mono text-[12.5px] text-foreground"
         >
           {code}
         </code>
@@ -101,25 +124,46 @@ function renderInline(input: string): ReactNode[] {
     } else if (token.startsWith("**") && token.endsWith("**")) {
       nodes.push(
         <strong key={key++} className="font-semibold text-foreground">
-          {renderInline(token.slice(2, -2))}
+          {renderInline(token.slice(2, -2), readmeUrl)}
         </strong>
       );
-    } else {
+    } else if (token.startsWith("[")) {
       const linkMatch = token.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
-      if (linkMatch && isSafeHttpUrl(linkMatch[2])) {
+      const resolved = linkMatch ? resolveDocUrl(linkMatch[2], readmeUrl) : null;
+      if (linkMatch && resolved) {
         nodes.push(
           <a
             key={key++}
-            href={linkMatch[2]}
+            href={resolved}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-foreground underline decoration-border underline-offset-4 hover:decoration-primary"
+            className="text-primary underline decoration-primary/35 underline-offset-4 transition-colors hover:decoration-primary"
           >
             {linkMatch[1]}
           </a>
         );
       } else if (linkMatch) {
         nodes.push(linkMatch[1]);
+      } else {
+        nodes.push(token);
+      }
+    } else {
+      const cleaned = token.replace(/[.,;:]+$/, "");
+      const trailing = token.slice(cleaned.length);
+      const resolved = resolveDocUrl(cleaned, readmeUrl);
+      if (resolved) {
+        nodes.push(
+          <a
+            key={key++}
+            href={resolved}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="break-all text-primary underline decoration-primary/35 underline-offset-4 transition-colors hover:decoration-primary"
+          >
+            {cleaned}
+          </a>
+        );
+        if (trailing) nodes.push(trailing);
       } else {
         nodes.push(token);
       }
@@ -140,7 +184,7 @@ function renderInline(input: string): ReactNode[] {
  * <details>/<summary> blocks, tables, fenced code blocks, lists, and inline code)
  * as React JSX with zero raw HTML injection.
  */
-function renderSectionBody(body: string): ReactNode[] {
+function renderSectionBody(body: string, readmeUrl: string): ReactNode[] {
   const lines = body.split("\n");
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -185,7 +229,6 @@ function renderSectionBody(body: string): ReactNode[] {
             i += 1;
             continue;
           }
-          // Multi-line <summary>
           const parts = [innerTrimmed.replace(/^<summary(?:\s+[^>]*)?>/i, "")];
           i += 1;
           while (i < lines.length) {
@@ -222,17 +265,17 @@ function renderSectionBody(body: string): ReactNode[] {
                 aria-hidden="true"
                 className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-90"
               />
-              <span>{renderInline(cleanSummary)}</span>
+              <span>{renderInline(cleanSummary, readmeUrl)}</span>
             </summary>
-            <div className="space-y-2.5 border-t border-border/70 px-3.5 py-3">
-              {renderSectionBody(innerBody)}
+            <div className="space-y-3 border-t border-border/70 px-3.5 py-3">
+              {renderSectionBody(innerBody, readmeUrl)}
             </div>
           </details>
         );
       } else if (stripHtmlTags(cleanSummary)) {
         blocks.push(
           <p key={key++} className="text-[15px] font-medium text-foreground">
-            {renderInline(cleanSummary)}
+            {renderInline(cleanSummary, readmeUrl)}
           </p>
         );
       }
@@ -261,10 +304,10 @@ function renderSectionBody(body: string): ReactNode[] {
             key={key++}
             className="relative overflow-hidden rounded-[10px] border border-border bg-background"
           >
-            <div className="flex items-center justify-end border-b border-border/70 px-2.5 py-1">
+            <div className="flex items-center justify-end border-b border-border/70 bg-surface/40 px-2.5 py-1.5">
               <CopySnippetButton text={codeText} />
             </div>
-            <pre className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed text-foreground">
+            <pre className="overflow-x-auto p-3.5 font-mono text-[13px] leading-relaxed text-foreground">
               <code>{codeText}</code>
             </pre>
           </div>
@@ -300,35 +343,48 @@ function renderSectionBody(body: string): ReactNode[] {
           key={key++}
           className="overflow-x-auto rounded-[10px] border border-border bg-background"
         >
-          <table className="w-full text-left text-[15px]">
+          <table className="w-full border-collapse text-left text-[14.5px]">
             <thead>
-              <tr className="border-b border-border bg-surface/60">
+              <tr className="border-b border-border bg-surface/70">
                 {headers.map((h, idx) => (
                   <th
                     key={idx}
-                    className="px-3 py-2 text-[12px] font-medium text-foreground"
+                    className="px-4 py-2.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted"
                   >
-                    {renderInline(h)}
+                    {renderInline(h, readmeUrl)}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
               {rows.map((row, rIdx) => (
-                <tr key={rIdx}>
+                <tr
+                  key={rIdx}
+                  className="transition-colors hover:bg-surface/35"
+                >
                   {row.map((cell, cIdx) => {
                     const codeMatch = cell.match(/^`([^`]+)`$/);
+                    const isFirstCol = cIdx === 0;
                     return (
-                      <td key={cIdx} className="px-3 py-2 text-muted">
+                      <td
+                        key={cIdx}
+                        className={`px-4 py-3 align-top leading-relaxed ${
+                          isFirstCol
+                            ? "whitespace-nowrap font-medium text-foreground"
+                            : "text-foreground/85"
+                        }`}
+                      >
                         {codeMatch ? (
-                          <span className="inline-flex flex-wrap items-center gap-1.5">
-                            <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[12px] text-foreground">
+                          <div className="flex items-center justify-between gap-3">
+                            <code className="rounded-[5px] border border-border/80 bg-surface px-2 py-0.5 font-mono text-[12.5px] text-foreground">
                               {codeMatch[1]}
                             </code>
-                            <CopySnippetButton text={codeMatch[1]} />
-                          </span>
+                            {!isFirstCol && (
+                              <CopySnippetButton text={codeMatch[1]} />
+                            )}
+                          </div>
                         ) : (
-                          renderInline(cell)
+                          renderInline(cell, readmeUrl)
                         )}
                       </td>
                     );
@@ -348,9 +404,9 @@ function renderSectionBody(body: string): ReactNode[] {
       blocks.push(
         <h4
           key={key++}
-          className="pt-1 text-[15px] font-semibold text-foreground"
+          className="pt-1 text-[14.5px] font-semibold text-foreground"
         >
-          {renderInline(subHeadingMatch[1])}
+          {renderInline(subHeadingMatch[1], readmeUrl)}
         </h4>
       );
       i += 1;
@@ -373,10 +429,10 @@ function renderSectionBody(body: string): ReactNode[] {
       blocks.push(
         <ul
           key={key++}
-          className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-muted marker:text-muted/60"
+          className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-foreground/85 marker:text-primary/60"
         >
           {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
+            <li key={idx}>{renderInline(item, readmeUrl)}</li>
           ))}
         </ul>
       );
@@ -393,10 +449,10 @@ function renderSectionBody(body: string): ReactNode[] {
       blocks.push(
         <ol
           key={key++}
-          className="list-decimal space-y-1.5 pl-5 text-[15px] leading-relaxed text-muted marker:text-muted/60"
+          className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-foreground/85 marker:font-medium marker:text-primary/70"
         >
           {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
+            <li key={idx}>{renderInline(item, readmeUrl)}</li>
           ))}
         </ol>
       );
@@ -405,8 +461,8 @@ function renderSectionBody(body: string): ReactNode[] {
 
     // Regular paragraph
     blocks.push(
-      <p key={key++} className="text-[15px] leading-relaxed text-muted">
-        {renderInline(trimmed)}
+      <p key={key++} className="text-[15px] leading-relaxed text-foreground/85">
+        {renderInline(trimmed, readmeUrl)}
       </p>
     );
     i += 1;
@@ -419,9 +475,9 @@ export function InstallGuide({ guide }: InstallGuideProps) {
   return (
     <section
       aria-labelledby="install-guide-heading"
-      className="space-y-4 rounded-[12px] border border-border bg-surface/50 p-5"
+      className="space-y-5 rounded-[14px] border border-border bg-surface/40 p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3.5">
         <div className="flex items-center gap-2">
           <Terminal
             size={16}
@@ -431,7 +487,7 @@ export function InstallGuide({ guide }: InstallGuideProps) {
           />
           <h2
             id="install-guide-heading"
-            className="text-[16px] font-medium text-foreground"
+            className="text-[16px] font-semibold text-foreground"
           >
             Install &amp; usage guide
           </h2>
@@ -445,20 +501,25 @@ export function InstallGuide({ guide }: InstallGuideProps) {
           href={guide.readmeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-[12px] font-medium text-muted underline decoration-border underline-offset-4 hover:text-foreground"
+          className="inline-flex items-center gap-1 text-[12.5px] font-medium text-muted underline decoration-border underline-offset-4 hover:text-foreground"
         >
           <span>From {guide.repo} README</span>
           <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
         </a>
       </div>
 
-      <div className="space-y-5">
-        {guide.sections.map((section) => (
-          <div key={section.heading} className="space-y-2.5">
-            <h3 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/80">
+      <div className="divide-y divide-border/60">
+        {guide.sections.map((section, idx) => (
+          <div
+            key={section.heading}
+            className={`space-y-3 ${idx === 0 ? "pb-5" : idx === guide.sections.length - 1 ? "pt-5" : "py-5"}`}
+          >
+            <h3 className="text-[14.5px] font-semibold tracking-tight text-foreground">
               {section.heading}
             </h3>
-            <div className="space-y-2.5">{renderSectionBody(section.body)}</div>
+            <div className="space-y-3">
+              {renderSectionBody(section.body, guide.readmeUrl)}
+            </div>
           </div>
         ))}
       </div>
