@@ -28,11 +28,13 @@ import {
 import {
   formatWebsiteLabel,
   getGitHubInstallGuide,
+  getGitHubRepoLicense,
   getGitHubRepoWebsite,
 } from "@/lib/github-guide";
 import { InstallGuide } from "@/components/InstallGuide";
 import { DetailCoverMedia } from "@/components/DetailCoverMedia";
 import { DetailSkeleton } from "@/components/Skeletons";
+import { InfoTooltip } from "@/components/InfoTooltip";
 
 interface SkillDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -122,11 +124,35 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
   const summaryText = extractedSummary || rawSummary;
   const useCases = skill.use_cases ?? [];
   const requirements = skill.requirements ?? [];
+  const rawDbLicense =
+    skill.license && !/^unknown$/i.test(skill.license.trim())
+      ? skill.license.trim()
+      : null;
+
+  const repoForGuide =
+    skill.source_repo ||
+    skill.source_url?.match(/github\.com\/([^/?#]+\/[^/?#]+)/i)?.[1] ||
+    null;
+  const [installGuide, websiteUrl, fetchedLicense] = repoForGuide
+    ? await Promise.all([
+        getGitHubInstallGuide(repoForGuide, {
+          skillId: skill.id,
+          cachedGuide: skill.generated_guide,
+          cachedSourceUrl: skill.generated_guide_source_url,
+        }),
+        getGitHubRepoWebsite(repoForGuide),
+        rawDbLicense ? Promise.resolve(null) : getGitHubRepoLicense(repoForGuide),
+      ])
+    : [null, null, null];
+
+  const resolvedLicense = rawDbLicense || fetchedLicense || null;
+  const displayLicense = resolvedLicense || "Unknown";
   const allowsFull =
-    skill.license_allows_full === true || isPermissiveLicense(skill.license);
+    skill.license_allows_full === true || isPermissiveLicense(resolvedLicense);
   const displayedInstructions = allowsFull
     ? skill.instructions
     : buildExcerpt(skill.instructions, 420);
+
   const compatibilityMap =
     skill.agent_compatibility &&
     Object.keys(skill.agent_compatibility).length > 0
@@ -144,21 +170,6 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
   const lastUpdatedLabel = formatDateLabel(
     skill.repo_updated_at || skill.updated_at
   );
-
-  const repoForGuide =
-    skill.source_repo ||
-    skill.source_url?.match(/github\.com\/([^/?#]+\/[^/?#]+)/i)?.[1] ||
-    null;
-  const [installGuide, websiteUrl] = repoForGuide
-    ? await Promise.all([
-        getGitHubInstallGuide(repoForGuide, {
-          skillId: skill.id,
-          cachedGuide: skill.generated_guide,
-          cachedSourceUrl: skill.generated_guide_source_url,
-        }),
-        getGitHubRepoWebsite(repoForGuide),
-      ])
-    : [null, null];
 
   const detailCoverUrl = skill.preview_url || installGuide?.coverImageUrl || null;
 
@@ -358,13 +369,14 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 </p>
               </div>
 
-              {hasCopyableInstructions && (
-                <SkillActions
-                  title={skill.title}
-                  slug={skill.slug}
-                  instructions={skill.instructions}
-                />
-              )}
+              <SkillActions
+                title={skill.title}
+                slug={skill.slug}
+                instructions={skill.instructions}
+                canCopyFull={hasCopyableInstructions}
+                sourceRepo={repoForGuide}
+                sourceUrl={skill.source_url}
+              />
 
               <dl className="space-y-3.5 border-t border-border pt-5 text-[15px]">
                 <div className="flex items-center justify-between gap-4">
@@ -400,36 +412,64 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
                 <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">License</dt>
                   <dd className="text-right text-foreground">
-                    {skill.license || "Unknown"}
+                    <InfoTooltip
+                      label={
+                        resolvedLicense
+                          ? `About ${displayLicense} license`
+                          : "Why license is Unknown"
+                      }
+                      content={
+                        resolvedLicense
+                          ? allowsFull
+                            ? `Verified ${displayLicense} license from the repository. This permissive license allows reusing and copying the skill with attribution.`
+                            : `Detected ${displayLicense} license from the repository. Check the original repo for reuse terms before copying or redistributing.`
+                          : "No verified license was found in this repository. Verified licenses clarify how you can safely reuse, modify, or share a skill — check the source repo before copying."
+                      }
+                    >
+                      <span>{displayLicense}</span>
+                    </InfoTooltip>
                   </dd>
                 </div>
 
                 <div className="flex items-center justify-between gap-4">
                   <dt className="text-[12px] font-medium text-muted">Audit</dt>
-                  <dd className="inline-flex items-center gap-1.5 text-right text-foreground">
-                    {auditStatus === "pass" ? (
-                      <ShieldCheck
-                        size={14}
-                        strokeWidth={1.75}
-                        className="text-emerald-600"
-                        aria-hidden="true"
-                      />
-                    ) : auditStatus === "warn" || auditStatus === "fail" ? (
-                      <ShieldAlert
-                        size={14}
-                        strokeWidth={1.75}
-                        className="text-amber-600"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ShieldQuestion
-                        size={14}
-                        strokeWidth={1.75}
-                        className="text-muted"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="capitalize">{auditStatus}</span>
+                  <dd className="text-right text-foreground">
+                    <InfoTooltip
+                      label={`About audit status: ${auditStatus}`}
+                      content={
+                        auditStatus === "pass"
+                          ? "Automated checks found no obvious security issues. Still review any scripts or MCP commands before running them."
+                          : auditStatus === "warn" || auditStatus === "fail"
+                            ? "Automated checks flagged potential concerns. Inspect the source repository carefully before installing."
+                            : "Automated security checks haven't run on this skill yet. Review the source repository before running scripts or MCP tools."
+                      }
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        {auditStatus === "pass" ? (
+                          <ShieldCheck
+                            size={14}
+                            strokeWidth={1.75}
+                            className="text-emerald-600"
+                            aria-hidden="true"
+                          />
+                        ) : auditStatus === "warn" || auditStatus === "fail" ? (
+                          <ShieldAlert
+                            size={14}
+                            strokeWidth={1.75}
+                            className="text-amber-600"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <ShieldQuestion
+                            size={14}
+                            strokeWidth={1.75}
+                            className="text-muted"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="capitalize">{auditStatus}</span>
+                      </span>
+                    </InfoTooltip>
                   </dd>
                 </div>
 

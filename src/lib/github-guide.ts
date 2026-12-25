@@ -145,6 +145,102 @@ export async function getGitHubRepoWebsite(
   return null;
 }
 
+const KNOWN_SPDX_LICENSES: { re: RegExp; spdx: string }[] = [
+  { re: /\bApache[- ]?(?:License[- ]?)?(?:Version\s*)?2(?:\.0)?\b/i, spdx: "Apache-2.0" },
+  { re: /\bBSD[- ]?3[- ]?Clause\b/i, spdx: "BSD-3-Clause" },
+  { re: /\bBSD[- ]?2[- ]?Clause\b/i, spdx: "BSD-2-Clause" },
+  { re: /\bMIT\b/i, spdx: "MIT" },
+  { re: /\bISC\b/i, spdx: "ISC" },
+  { re: /\bMPL[- ]?2(?:\.0)?\b/i, spdx: "MPL-2.0" },
+  { re: /\bCC0[- ]?1\.0\b/i, spdx: "CC0-1.0" },
+  { re: /\bUnlicense\b/i, spdx: "Unlicense" },
+  { re: /\bAGPL[- ]?3(?:\.0)?\b/i, spdx: "AGPL-3.0" },
+  { re: /\bGPL[- ]?3(?:\.0)?\b/i, spdx: "GPL-3.0" },
+  { re: /\bLGPL[- ]?3(?:\.0)?\b/i, spdx: "LGPL-3.0" },
+];
+
+function extractLicenseFromReadme(markdown: string): string | null {
+  const normalized = markdown.replace(/\r\n/g, "\n");
+  // Check explicit "License: MIT" / "**License**: Apache-2.0" lines
+  const kvMatch = normalized.match(
+    /(?:^|\n)\s*[-*]?\s*\*{0,2}license\*{0,2}\s*[:—-]\s*([^\n]{2,60})/i
+  );
+  if (kvMatch?.[1]) {
+    for (const entry of KNOWN_SPDX_LICENSES) {
+      if (entry.re.test(kvMatch[1])) return entry.spdx;
+    }
+  }
+
+  // Check "## License" section body
+  const sectionMatch = normalized.match(
+    /(?:^|\n)#{1,3}\s+license\s*\n+([\s\S]{1,400})/i
+  );
+  if (sectionMatch?.[1]) {
+    const firstChunk = sectionMatch[1].split(/\n#{1,3}\s+/)[0] ?? "";
+    for (const entry of KNOWN_SPDX_LICENSES) {
+      if (entry.re.test(firstChunk)) return entry.spdx;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Fetches a GitHub repository's SPDX license (API first, README fallback; cached hourly).
+ */
+export async function getGitHubRepoLicense(
+  sourceRepo: string | null | undefined
+): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+
+  if (!isSafeRepo(sourceRepo)) return null;
+  const repo = sourceRepo.trim();
+
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "SkillsGallery/1.0",
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}`, {
+      headers,
+    });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        license?: { spdx_id?: string | null; name?: string | null } | null;
+      };
+      const spdx = data.license?.spdx_id?.trim();
+      if (spdx && spdx !== "NOASSERTION") {
+        return spdx;
+      }
+    }
+  } catch {
+    // Fall through to README scan below
+  }
+
+  for (const branch of ["main", "master"]) {
+    try {
+      const res = await fetch(
+        `https://raw.githubusercontent.com/${repo}/${branch}/README.md`,
+        { headers: { "User-Agent": "SkillsGallery/1.0" } }
+      );
+      if (res.ok) {
+        const text = await res.text();
+        const found = extractLicenseFromReadme(text);
+        if (found) return found;
+      }
+    } catch {
+      // Try next branch
+    }
+  }
+
+  return null;
+}
+
 const BADGE_OR_ICON_RE =
   /shields\.io|badgen\.net|codecov\.io|travis-ci|github\.com\/[^/]+\/[^/]+\/(?:workflows|actions)|star-history|trendshift|opencollective|buymeacoffee|ko-fi|sponsor|paypal|patreon|npmjs\.com|pypi\.org|producthunt|visitorbadge|komarev\.com|vercel\.com\/button|replit\.com\/badge|codespaces|discord\.com\/api\/guilds|avatars\.githubusercontent\.com|githubassets\.com\/images\/icons|\/badge[s/_.-]/i;
 
