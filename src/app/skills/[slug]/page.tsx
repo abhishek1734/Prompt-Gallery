@@ -34,6 +34,7 @@ import {
 } from "@/lib/ingest/compatibility";
 import {
   formatWebsiteLabel,
+  getAiWhenToUse,
   getGitHubInstallGuide,
   getGitHubRepoLicense,
   getGitHubRepoStats,
@@ -174,11 +175,23 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
     : buildExcerpt(skill.instructions, 420);
 
   const useCases = skill.use_cases ?? [];
-  const requirements = skill.requirements ?? [];
+  const aiGuidance = await getAiWhenToUse(
+    skill.slug,
+    skill.title,
+    summaryText,
+    skillDoc?.bodyMarkdown || skill.instructions || ""
+  );
 
   const whenToUse =
-    skillDoc && skillDoc.whenToUse.length > 0 ? skillDoc.whenToUse : useCases;
-  const whenNotToUse = skillDoc?.whenNotToUse ?? [];
+    aiGuidance && aiGuidance.whenToUse.length > 0
+      ? aiGuidance.whenToUse
+      : skillDoc && skillDoc.whenToUse.length > 0
+        ? skillDoc.whenToUse
+        : useCases;
+  const whenNotToUse =
+    aiGuidance && aiGuidance.whenNotToUse.length > 0
+      ? aiGuidance.whenNotToUse
+      : (skillDoc?.whenNotToUse ?? []);
 
   const compatibilityMap =
     skill.agent_compatibility &&
@@ -311,41 +324,7 @@ async function SkillDetailContent({ params }: SkillDetailPageProps) {
             {/* skills.sh-style Installation section (Command | Prompt) */}
             <SkillInstallation command={installCommand} prompt={installPrompt} />
 
-            {/* Summary */}
-            <section aria-labelledby="overview-heading" className="space-y-4">
-              <div>
-                <h2
-                  id="overview-heading"
-                  className="text-[16px] font-semibold text-foreground"
-                >
-                  Summary
-                </h2>
-                <p className="mt-2 max-w-[68ch] text-[15px] leading-relaxed text-foreground/90">
-                  {summaryText}
-                </p>
-              </div>
-
-              {requirements.length > 0 && (
-                <div className="max-w-[68ch] rounded-[12px] border border-border bg-surface/50 p-4">
-                  <h3 className="text-[13px] font-semibold text-foreground">
-                    Requirements
-                  </h3>
-                  <ul className="mt-2 space-y-1.5 text-[14.5px] text-foreground/85">
-                    {requirements.map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-                        />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </section>
-
-            {/* agenticskills.io-style When to use / When not to use panel */}
+            {/* Borderless When to use / When not to use panel (Groq AI bullet points with fallback) */}
             <WhenToUsePanel whenToUse={whenToUse} whenNotToUse={whenNotToUse} />
 
             {/* agenticskills.io-style SKILL.md | README formatted viewer */}

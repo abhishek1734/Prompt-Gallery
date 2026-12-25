@@ -1,6 +1,10 @@
 import { cacheLife } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
-import { generateGuideFromReadmeWithGroq } from "@/lib/ingest/groq-guide";
+import {
+  generateGuideFromReadmeWithGroq,
+  generateWhenToUseWithGroq,
+  type AiWhenToUseResult,
+} from "@/lib/ingest/groq-guide";
 
 export interface GitHubGuideSection {
   heading: string;
@@ -975,4 +979,21 @@ export async function getSkillMarkdownContent(
     whenToUse,
     whenNotToUse,
   };
+}
+
+/**
+ * Cached Groq free-tier bullet-point generator for the "When to use this skill"
+ * panel on detail pages. Cached per skill for days so repeated page views use
+ * 0 AI calls.
+ */
+export async function getAiWhenToUse(
+  skillKey: string,
+  title: string,
+  description: string,
+  sourceMarkdown: string
+): Promise<AiWhenToUseResult | null> {
+  "use cache";
+  cacheLife("days");
+  void skillKey;
+  return generateWhenToUseWithGroq(title, description, sourceMarkdown);
 }

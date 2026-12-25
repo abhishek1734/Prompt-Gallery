@@ -926,7 +926,7 @@ export function InstallGuide({ guide, skillDoc }: InstallGuideProps) {
   return (
     <section
       aria-labelledby="install-guide-heading"
-      className="space-y-5 rounded-[14px] border border-border bg-surface/40 p-5 sm:p-6"
+      className="space-y-5 border-t border-border/70 pt-6"
     >
       <div className="space-y-3 border-b border-border/70 pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

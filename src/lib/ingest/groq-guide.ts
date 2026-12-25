@@ -102,3 +102,101 @@ export async function generateGuideFromReadmeWithGroq(
     return null;
   }
 }
+
+export interface AiWhenToUseResult {
+  whenToUse: string[];
+  whenNotToUse: string[];
+}
+
+function cleanBulletList(value: unknown, maxItems: number): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => (typeof item === "string" ? item.replace(/^[-•*]\s*/, "").trim() : ""))
+    .filter((item) => item.length >= 6 && item.length <= 160)
+    .slice(0, maxItems);
+}
+
+/**
+ * Uses Groq free tier (`llama-3.1-8b-instant`) to summarize a skill's
+ * SKILL.md / description into short, scannable "When to use" (and optional
+ * "When not to use") bullet points. Always returns null on error or 429 so
+ * callers fall back cleanly.
+ */
+export async function generateWhenToUseWithGroq(
+  title: string,
+  description: string,
+  sourceMarkdown: string
+): Promise<AiWhenToUseResult | null> {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) return null;
+  if (!canCallFreeTier()) return null;
+
+  const context = [
+    `Skill: ${title}`,
+    description ? `Description: ${description}` : "",
+    sourceMarkdown ? `Content:\n${sourceMarkdown.trim().slice(0, 3200)}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  if (context.length < 25) return null;
+
+  callsToday += 1;
+
+  try {
+    const res = await fetch(GROQ_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: GROQ_FREE_MODEL,
+        temperature: 0.2,
+        max_tokens: 280,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              "Write crisp, scannable bullet points telling users when to use an AI skill based strictly on the provided text. " +
+              'Return JSON only: {"whenToUse": string[], "whenNotToUse": string[]}. ' +
+              "Rules: 3 to 5 short points in whenToUse (each 6-16 words, starting with an action verb or scenario). " +
+              "Include 0 to 3 short points in whenNotToUse only if clear limits/non-goals are implied by the text. " +
+              "Never invent unsupported features or tools.",
+          },
+          {
+            role: "user",
+            content: context,
+          },
+        ],
+      }),
+      cache: "no-store",
+    });
+
+    if (res.status === 429) {
+      callsToday = MAX_CALLS_PER_DAY;
+      return null;
+    }
+
+    if (!res.ok) return null;
+
+    const payload = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const raw = payload.choices?.[0]?.message?.content?.trim();
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as {
+      whenToUse?: unknown;
+      whenNotToUse?: unknown;
+    };
+    const whenToUse = cleanBulletList(parsed.whenToUse, 5);
+    const whenNotToUse = cleanBulletList(parsed.whenNotToUse, 3);
+
+    if (whenToUse.length === 0) return null;
+    return { whenToUse, whenNotToUse };
+  } catch {
+    return null;
+  }
+}

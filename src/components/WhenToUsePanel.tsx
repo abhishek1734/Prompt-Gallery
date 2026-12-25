@@ -14,28 +14,28 @@ export function WhenToUsePanel({
   return (
     <section
       aria-label="When to use this skill"
-      className={`overflow-hidden rounded-[12px] border border-border bg-background ${
+      className={`border-t border-border/70 pt-6 ${
         whenToUse.length > 0 && whenNotToUse.length > 0
-          ? "grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0"
+          ? "grid grid-cols-1 gap-8 md:grid-cols-2"
           : "block"
       }`}
     >
       {whenToUse.length > 0 && (
-        <div className="p-5 sm:p-6">
-          <h3 className="text-[14.5px] font-semibold text-foreground">
+        <div>
+          <h3 className="text-[15.5px] font-semibold tracking-tight text-foreground">
             When to use this skill
           </h3>
-          <ul className="mt-3.5 space-y-2.5">
+          <ul className="mt-3 space-y-2.5 max-w-[68ch]">
             {whenToUse.map((item, idx) => (
               <li
                 key={idx}
-                className="flex items-start gap-2.5 text-[14.5px] leading-relaxed text-foreground/85"
+                className="flex items-start gap-2.5 text-[15px] leading-relaxed text-foreground/85"
               >
                 <ArrowRight
                   size={15}
                   strokeWidth={1.85}
                   aria-hidden="true"
-                  className="mt-1 shrink-0 text-primary"
+                  className="mt-[5px] shrink-0 text-primary"
                 />
                 <span>{item}</span>
               </li>
@@ -45,21 +45,21 @@ export function WhenToUsePanel({
       )}
 
       {whenNotToUse.length > 0 && (
-        <div className="bg-surface/35 p-5 sm:p-6">
-          <h3 className="text-[14.5px] font-semibold text-foreground">
+        <div>
+          <h3 className="text-[15.5px] font-semibold tracking-tight text-foreground">
             When not to use
           </h3>
-          <ul className="mt-3.5 space-y-2.5">
+          <ul className="mt-3 space-y-2.5 max-w-[68ch]">
             {whenNotToUse.map((item, idx) => (
               <li
                 key={idx}
-                className="flex items-start gap-2.5 text-[14.5px] leading-relaxed text-muted"
+                className="flex items-start gap-2.5 text-[15px] leading-relaxed text-muted"
               >
                 <X
                   size={15}
                   strokeWidth={1.85}
                   aria-hidden="true"
-                  className="mt-1 shrink-0 text-muted/80"
+                  className="mt-[5px] shrink-0 text-muted/80"
                 />
                 <span>{item}</span>
               </li>
