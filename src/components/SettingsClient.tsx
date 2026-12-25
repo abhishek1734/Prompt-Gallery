@@ -23,6 +23,10 @@ import { AgentIcon } from "@/components/AgentIcon";
 import { SUPPORTED_AGENTS, type SupportedAgent } from "@/lib/agents";
 import { createClient } from "@/lib/supabase/client";
 import { SettingsSkeleton } from "@/components/Skeletons";
+import {
+  TURNSTILE_SITE_KEY,
+  TurnstileWidget,
+} from "@/components/TurnstileWidget";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -59,6 +63,8 @@ export function SettingsClient() {
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -280,6 +286,11 @@ export function SettingsClient() {
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setPasswordError("Please complete the security check first.");
+      return;
+    }
+
     setPasswordNotice(null);
     setPasswordError(null);
     setSendingOtp(true);
@@ -289,6 +300,7 @@ export function SettingsClient() {
         email: user.email,
         options: {
           shouldCreateUser: false,
+          ...(captchaToken ? { captchaToken } : {}),
         },
       });
       if (error) {
@@ -303,6 +315,8 @@ export function SettingsClient() {
         err instanceof Error ? err.message : "Could not send verification code."
       );
     } finally {
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
       setSendingOtp(false);
     }
   }
@@ -770,9 +784,17 @@ export function SettingsClient() {
                     />
                     <span className="truncate">{user.email}</span>
                   </div>
+                  <TurnstileWidget
+                    onVerify={setCaptchaToken}
+                    onExpire={() => setCaptchaToken("")}
+                    onError={() => setCaptchaToken("")}
+                    resetKey={captchaResetKey}
+                  />
                   <button
                     type="button"
-                    disabled={sendingOtp}
+                    disabled={
+                      sendingOtp || (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)
+                    }
                     onClick={() => void handleSendPasswordOtp()}
                     className="btn-primary flex w-full items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-[13.5px] font-medium disabled:opacity-60"
                   >
@@ -805,7 +827,11 @@ export function SettingsClient() {
                       </label>
                       <button
                         type="button"
-                        disabled={otpCooldown > 0 || sendingOtp}
+                        disabled={
+                          otpCooldown > 0 ||
+                          sendingOtp ||
+                          (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)
+                        }
                         onClick={() => void handleSendPasswordOtp()}
                         className="text-[11.5px] font-medium text-primary hover:underline disabled:text-muted disabled:no-underline"
                       >
@@ -814,6 +840,16 @@ export function SettingsClient() {
                           : "Resend code"}
                       </button>
                     </div>
+                    {otpCooldown === 0 && (
+                      <div className="mb-2">
+                        <TurnstileWidget
+                          onVerify={setCaptchaToken}
+                          onExpire={() => setCaptchaToken("")}
+                          onError={() => setCaptchaToken("")}
+                          resetKey={captchaResetKey}
+                        />
+                      </div>
+                    )}
                     <input
                       id="settings-otp"
                       type="text"

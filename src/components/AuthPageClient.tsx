@@ -25,6 +25,10 @@ import {
   isValidEmailFormat,
 } from "@/lib/disposable-emails";
 import { AgentIcon } from "@/components/AgentIcon";
+import {
+  TURNSTILE_SITE_KEY,
+  TurnstileWidget,
+} from "@/components/TurnstileWidget";
 import type { SupportedAgent } from "@/lib/agents";
 import type { SkillCategory } from "@/types/database";
 
@@ -260,6 +264,8 @@ export function AuthPageClient() {
   >(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmationSent, setConfirmationSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const emailTrimmed = email.trim().toLowerCase();
   const showTempWarning =
@@ -317,6 +323,11 @@ export function AuthPageClient() {
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setError("Please complete the security check first.");
+      return;
+    }
+
     setLoadingProvider("email");
 
     try {
@@ -352,12 +363,16 @@ export function AuthPageClient() {
           password,
           options: {
             emailRedirectTo: callbackUrl.toString(),
+            ...(captchaToken ? { captchaToken } : {}),
             data: {
               full_name: fullName || emailTrimmed.split("@")[0],
               marketing_opt_in: !optOutUpdates,
             },
           },
         });
+
+        setCaptchaToken("");
+        setCaptchaResetKey((k) => k + 1);
 
         if (signUpError) {
           setError(signUpError.message);
@@ -379,7 +394,13 @@ export function AuthPageClient() {
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: emailTrimmed,
         password,
+        options: {
+          ...(captchaToken ? { captchaToken } : {}),
+        },
       });
+
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
 
       if (signInError) {
         setError(signInError.message);
@@ -390,6 +411,8 @@ export function AuthPageClient() {
       router.push(nextPath);
       router.refresh();
     } catch (err) {
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
       setError(
         err instanceof Error ? err.message : "Authentication failed."
       );
@@ -645,6 +668,13 @@ export function AuthPageClient() {
                 </label>
               )}
 
+              <TurnstileWidget
+                onVerify={setCaptchaToken}
+                onExpire={() => setCaptchaToken("")}
+                onError={() => setCaptchaToken("")}
+                resetKey={captchaResetKey}
+              />
+
               {error && (
                 <p
                   role="alert"
@@ -656,7 +686,11 @@ export function AuthPageClient() {
 
               <button
                 type="submit"
-                disabled={loadingProvider !== null || showTempWarning}
+                disabled={
+                  loadingProvider !== null ||
+                  showTempWarning ||
+                  (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)
+                }
                 className="btn-primary flex w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[14.5px] font-medium disabled:opacity-60"
               >
                 {loadingProvider === "email"
