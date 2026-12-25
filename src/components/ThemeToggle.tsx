@@ -137,7 +137,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="pressable relative inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="pressable relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:h-8 lg:w-8"
     >
       <AnimatePresence mode="wait" initial={false}>
         {isDark ? (
@@ -149,7 +149,12 @@ export function ThemeToggle() {
             transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
             className="inline-flex items-center justify-center"
           >
-            <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Sun
+              size={19}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="lg:h-4 lg:w-4"
+            />
           </motion.span>
         ) : (
           <motion.span
@@ -160,7 +165,12 @@ export function ThemeToggle() {
             transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
             className="inline-flex items-center justify-center"
           >
-            <Moon size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Moon
+              size={19}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="lg:h-4 lg:w-4"
+            />
           </motion.span>
         )}
       </AnimatePresence>

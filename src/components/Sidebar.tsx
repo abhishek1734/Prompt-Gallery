@@ -185,7 +185,7 @@ function NavContent({
   return (
     <div className="flex h-full flex-col">
       {/* Header row aligned with fixed top navbar stroke (h-16 border-b) */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4 lg:px-5">
         <button
           type="button"
           onClick={goHomeTop}
@@ -194,9 +194,20 @@ function NavContent({
           <LogoMark />
           <span>Skills Gallery</span>
         </button>
-        <div className="hidden lg:block">
-          <ThemeToggle />
-        </div>
+        {onCloseMobile ? (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close menu"
+            className="pressable inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <X size={21} strokeWidth={1.85} aria-hidden="true" />
+          </button>
+        ) : (
+          <div className="hidden lg:block">
+            <ThemeToggle />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 py-5">
@@ -354,14 +365,20 @@ export function Sidebar({
   onNotice,
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  useMenuSound(mobileOpen);
 
   useEffect(() => {
     if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setMobileOpen(false);
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [mobileOpen]);
 
   return (
@@ -377,7 +394,7 @@ export function Sidebar({
       </aside>
 
       {/* Mobile & tablet sticky top header */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-md lg:hidden">
         <button
           type="button"
           onClick={() => {
@@ -386,50 +403,55 @@ export function Sidebar({
               window.scrollTo({ top: 0, behavior: "smooth" });
             }
           }}
-          className="pressable inline-flex items-center gap-2 text-[15px] font-medium tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="pressable inline-flex items-center gap-2 text-[15.5px] font-semibold tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <LogoMark />
           <span>Skills Gallery</span>
         </button>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <ThemeToggle />
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
             aria-expanded={mobileOpen}
-            className="pressable inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="pressable inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Menu size={21} strokeWidth={1.85} aria-hidden="true" />
           </button>
         </div>
       </header>
 
-      {/* Mobile slide-over drawer */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-50 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-        >
+      {/* Full-viewport right-side mobile menu with smooth Framer Motion slide */}
+      <AnimatePresence>
+        {mobileOpen && (
           <div
-            className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="fixed inset-y-0 left-0 w-[264px] max-w-[82vw] border-r border-border bg-background">
-            <div className="flex items-center justify-end px-4 pt-3">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close menu"
-                className="pressable inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <X size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="h-[calc(100%-44px)] overflow-y-auto">
+            className="fixed inset-0 z-50 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{
+                type: "spring",
+                stiffness: 360,
+                damping: 36,
+                mass: 0.9,
+              }}
+              className="fixed inset-0 h-[100dvh] w-full bg-background shadow-2xl"
+            >
               <NavContent
                 activeCategory={activeCategory}
                 activePage={activePage}
@@ -437,10 +459,10 @@ export function Sidebar({
                 onNotice={onNotice}
                 onCloseMobile={() => setMobileOpen(false)}
               />
-            </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
     </>
   );
 }

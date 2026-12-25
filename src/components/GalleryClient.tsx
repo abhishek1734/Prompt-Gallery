@@ -629,8 +629,8 @@ export function GalleryClient({
         </header>
 
         {/* Fixed pills & search bar (stays pinned while scrolling; stacks cleanly on mobile/tablet) */}
-        <div className="sticky top-14 z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 xl:h-16">
-          <div className="flex h-full flex-col justify-center gap-2.5 px-4 py-3 sm:px-6 xl:flex-row xl:items-center xl:justify-between xl:py-0">
+        <div className="sticky top-[60px] z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-0 xl:h-16">
+          <div className="flex h-full flex-col justify-center gap-2 px-4 py-2.5 sm:px-6 xl:flex-row xl:items-center xl:justify-between xl:py-0">
             <div
               role="tablist"
               aria-label={
@@ -638,7 +638,7 @@ export function GalleryClient({
                   ? "Trending and AI agent filters"
                   : `Filter ${category} sub-categories`
               }
-              className="no-scrollbar -mx-4 flex min-w-0 items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:-mx-6 sm:px-6 xl:mx-0 xl:px-0 xl:pb-0"
+              className="no-scrollbar -mx-4 flex min-w-0 items-center gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 xl:mx-0 xl:px-0"
             >
               {category === "All" ? (
                 <>
@@ -741,7 +741,7 @@ export function GalleryClient({
               )}
             </div>
 
-            <div className="flex w-full shrink-0 items-center gap-2.5 xl:w-auto">
+            <div className="flex w-full shrink-0 items-center gap-2 xl:w-auto xl:gap-2.5">
               <div className="relative min-w-0 flex-1 xl:w-[252px] xl:flex-none">
                 <Search
                   size={15}
@@ -764,8 +764,8 @@ export function GalleryClient({
                   }}
                   placeholder="Search skills"
                   aria-label="Search skills by title, description, or tags (Ctrl+S for AI smart search)"
-                  className={`w-full rounded-[10px] border border-border bg-surface py-1.5 pl-9 text-[14px] text-foreground placeholder:text-muted transition-colors hover:border-foreground/15 focus:border-foreground/25 focus:bg-surface-hover focus:outline-none ${
-                    query ? "pr-9" : "pr-16"
+                  className={`h-10 w-full rounded-[10px] border border-border bg-surface pl-9 text-[14px] text-foreground placeholder:text-muted transition-colors hover:border-foreground/15 focus:border-foreground/25 focus:bg-surface-hover focus:outline-none sm:h-auto sm:py-1.5 ${
+                    query ? "pr-9" : "pr-4 sm:pr-16"
                   }`}
                 />
                 {!query ? (
@@ -782,7 +782,7 @@ export function GalleryClient({
                     type="button"
                     onClick={() => handleQueryChange("")}
                     aria-label="Clear search"
-                    className="pressable absolute top-1/2 right-2.5 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-foreground"
+                    className="pressable absolute top-1/2 right-2.5 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-foreground sm:h-5 sm:w-5"
                   >
                     <X size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -794,7 +794,7 @@ export function GalleryClient({
                 onClick={() => setFiltersOpen((prev) => !prev)}
                 aria-expanded={filtersOpen}
                 aria-label="Toggle filters and sort"
-                className={`btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                className={`btn-secondary inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 px-2.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-auto sm:min-w-0 sm:px-3 sm:py-1.5 ${
                   filtersOpen ||
                   activeFilterCount > 0 ||
                   sort !== "trending" ||
@@ -804,7 +804,7 @@ export function GalleryClient({
                 }`}
               >
                 <SlidersHorizontal
-                  size={14}
+                  size={15}
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
@@ -932,7 +932,7 @@ export function GalleryClient({
                 <button
                   type="button"
                   onClick={() => router.push("/auth?mode=signup")}
-                  className="btn-primary shrink-0 px-4 py-1.5 text-[13.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="btn-primary inline-flex h-10 shrink-0 items-center justify-center px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-auto sm:px-4 sm:py-1.5 sm:text-[13.5px]"
                 >
                   Sign up
                 </button>
